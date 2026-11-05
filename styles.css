@@ -412,6 +412,66 @@ h2 {
   background: #bdbdbd;
 }
 
+.brix-board {
+  width: 156px;
+  height: 216px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 10px;
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  background: #090d16;
+  border-radius: 6px;
+  box-shadow: inset 0 0 24px rgba(0, 242, 254, 0.08);
+}
+
+.brix-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.brick {
+  height: 12px;
+  border-radius: 3px;
+}
+
+.b-pink {
+  background: linear-gradient(135deg, #ff416c, #ff4b2b);
+  box-shadow: 0 0 8px rgba(255, 65, 108, 0.45);
+}
+
+.b-yellow {
+  background: linear-gradient(135deg, #f7b733, #fc4a1a);
+  box-shadow: 0 0 8px rgba(247, 183, 51, 0.45);
+}
+
+.b-cyan {
+  background: linear-gradient(135deg, #00f2fe, #4facfe);
+  box-shadow: 0 0 8px rgba(0, 242, 254, 0.45);
+}
+
+.brix-ball {
+  position: absolute;
+  left: 92px;
+  top: 115px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 8px #00f2fe, 0 0 16px #00c6ff;
+}
+
+.brix-paddle {
+  margin: 0 auto;
+  width: 58px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #00f2fe, #4facfe);
+  box-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
+}
+
 .game-content {
   display: flex;
   flex-direction: column;

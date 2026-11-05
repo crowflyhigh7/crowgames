@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CrowBrix - 사이버 아케이드 벽돌깨기</title>
+    <link rel="stylesheet" href="../shared/game-nav.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><text y=%2218%22 font-size=%2218%22>🧱</text></svg>">
+</head>
+<body>
+    <div class="game-container">
+        <!-- 상단 게임 정보 HUD -->
+        <header class="hud-bar">
+            <div class="hud-group">
+                <div class="hud-item">
+                    <span class="hud-label">STAGE</span>
+                    <span id="hudStage" class="hud-value highlight">STAGE 1</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">SCORE</span>
+                    <span id="hudScore" class="hud-value">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">HIGH SCORE</span>
+                    <span id="hudHighScore" class="hud-value gold">0</span>
+                </div>
+            </div>
+
+            <div class="hud-group">
+                <div id="hudComboWrapper" class="hud-item" style="display: none;">
+                    <span class="hud-label">COMBO</span>
+                    <span id="hudCombo" class="combo-badge">x2</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">LIVES</span>
+                    <span id="hudLives" class="hud-value">❤️❤️❤️</span>
+                </div>
+                <button id="speedToggle" class="speed-btn" title="게임 속도 모드 변경 (기본 1.0x / 빠름 1.25x / 광속 1.5x)">⚡ 1.0x</button>
+                <button id="soundToggle" class="sound-btn" title="사운드 온/오프">🔊</button>
+                <a class="crowgames-home" href="../" aria-label="CrowGames 홈으로" title="CrowGames 홈으로">홈</a>
+            </div>
+        </header>
+
+        <!-- 게임 캔버스 및 팝업 화면 -->
+        <main class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="650"></canvas>
+
+            <!-- 상태 오버레이 (시작, 일시정지, 클리어, 게임오버) -->
+            <div id="modalOverlay" class="modal-overlay">
+                <div class="modal-card">
+                    <h1 id="modalTitle" class="modal-title">CROW BRIX</h1>
+                    <p id="modalSubtitle" class="modal-subtitle">벽돌을 파괴하고 최고 기록에 도전하세요!</p>
+                    <button id="modalBtn" class="modal-btn">게임 시작</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- 하단 조작 가이드 -->
+        <footer class="controls-guide">
+            <div class="guide-item">
+                <span class="key-badge">마우스</span> 또는 <span class="key-badge">←</span> <span class="key-badge">→</span> / <span class="key-badge">A</span> <span class="key-badge">D</span>
+                <span>패들 이동</span>
+            </div>
+            <div class="guide-item">
+                <span class="key-badge">클릭</span> 또는 <span class="key-badge">SPACE</span>
+                <span>공 발사 / 레이저</span>
+            </div>
+            <div class="guide-item">
+                <span class="key-badge">P</span> / <span class="key-badge">ESC</span>
+                <span>일시정지</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 화면 좌측 순위표 토글 버튼 -->
+    <button id="leaderboardToggleBtn" class="leaderboard-toggle-btn" title="TOP 50 순위표 열기 / 닫기">
+        <span class="btn-icon">🏆</span>
+        <span class="btn-text">순위표</span>
+    </button>
+
+    <!-- 화면 좌측 슬라이드 순위표 (TOP 50) -->
+    <aside id="leaderboardSidebar" class="leaderboard-sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title-group">
+                <h2 class="sidebar-title">🏆 명예의 전당</h2>
+                <div class="sidebar-subtitle">
+                    TOP 50 랭킹
+                    <span id="leaderboardTotalCount" class="count-badge">0 / 50</span>
+                </div>
+            </div>
+            <button id="leaderboardCloseBtn" class="sidebar-close-btn" title="순위표 닫기">✕</button>
+        </div>
+
+        <div class="leaderboard-table-container">
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th class="th-rank">순위</th>
+                        <th class="th-name">이름</th>
+                        <th class="th-score">점수</th>
+                        <th class="th-date">달성일시</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardTableBody">
+                    <!-- 자바스크립트로 동적 렌더링 -->
+                </tbody>
+            </table>
+            <div id="leaderboardEmptyState" class="leaderboard-empty" style="display: none;">
+                <p>아직 등록된 기록이 없습니다.</p>
+                <p class="empty-sub">첫 번째 챔피언에 도전해보세요!</p>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <button id="leaderboardBottomCloseBtn" class="footer-btn secondary">닫기</button>
+            <button id="leaderboardClearBtn" class="footer-btn danger" title="모든 랭킹 기록 삭제">기록 초기화</button>
+        </div>
+    </aside>
+
+    <!-- 랭킹 등록 전용 모달 (게임 종료 후 50위 이내 진입 시) -->
+    <div id="rankModalOverlay" class="modal-overlay hidden">
+        <div class="modal-card rank-register-card">
+            <div class="rank-trophy-anim">🏆</div>
+            <h1 class="modal-title rank-congrats-title">NEW RECORD!</h1>
+            <p class="modal-subtitle">축하합니다! 명예의 전당 TOP 50에 진입했습니다.</p>
+            
+            <div class="rank-info-box">
+                <div id="rankBadgeDisplay" class="rank-expect-badge">🏆 예상 순위: 1위 / 50위</div>
+                <div class="info-row">
+                    <span class="info-label">최종 점수</span>
+                    <span id="rankScoreDisplay" class="info-value-score">0 PTS</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">달성 일시</span>
+                    <span id="rankDateDisplay" class="info-value-date">2026년 00월 00일 00:00:00</span>
+                </div>
+            </div>
+
+            <div class="rank-form-group">
+                <label for="rankNameInput" class="rank-input-label">플레이어 이름 입력 (최대 10자)</label>
+                <input type="text" id="rankNameInput" class="rank-input" placeholder="이름을 입력하세요 (기본: PLAYER)" maxlength="10" autocomplete="off" spellcheck="false">
+            </div>
+
+            <div class="rank-btn-group">
+                <button id="rankSubmitBtn" class="modal-btn rank-btn-submit">순위표에 등록 🚀</button>
+                <button id="rankSkipBtn" class="rank-btn-skip">등록 건너뛰기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 스크립트 로드 순서 준수 -->
+    <script src="js/audio.js"></script>
+    <script src="js/particles.js"></script>
+    <script src="js/ball.js"></script>
+    <script src="js/paddle.js"></script>
+    <script src="js/brick.js"></script>
+    <script src="js/item.js"></script>
+    <script src="js/leaderboard.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
