@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIRE &amp; HOSE — LCD Dual Screen</title>
+  <link rel="stylesheet" href="../shared/game-nav.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hub-topbar">
+    <a class="crowgames-home" href="../" aria-label="CrowGames 홈으로" title="CrowGames 홈으로">홈</a>
+  </header>
+  <main class="app-layout">
+    <section class="handheld-stage" aria-label="LCD Dual Screen Handheld">
+      <div class="clamshell" id="handheld">
+        <!-- Top Lid -->
+        <div class="lid-shell top-lid">
+          <div class="clasp-latch" aria-hidden="true"></div>
+          <div class="inner-bezel top-bezel">
+            <span class="screw screw-tl" aria-hidden="true"></span>
+            <span class="screw screw-tr" aria-hidden="true"></span>
+            <span class="screw screw-bl" aria-hidden="true"></span>
+            <span class="screw screw-br" aria-hidden="true"></span>
+
+            <div class="top-nameplate">
+              <span class="plate-accent">FIRE</span>
+              <span class="plate-amp">&amp;</span>
+              <span class="plate-main">HOSE</span>
+            </div>
+
+            <div class="lid-recess recess-left" aria-hidden="true"></div>
+            <div class="screen-housing top-housing">
+              <canvas id="top-screen" width="360" height="220" aria-label="Top LCD screen"></canvas>
+            </div>
+            <div class="lid-recess recess-right" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- Center Hinge -->
+        <div class="hinge-bar" aria-hidden="true">
+          <div class="hinge-knuckle left"></div>
+          <div class="hinge-ribbon"></div>
+          <div class="hinge-knuckle right"></div>
+        </div>
+
+        <!-- Bottom Deck -->
+        <div class="lid-shell bottom-lid">
+          <div class="inner-bezel bottom-bezel">
+            <!-- Left Brushed Silver Panel -->
+            <aside class="side-panel silver-panel">
+              <div class="gw-logo">
+                <span>LCD</span>
+                <span>DUAL</span>
+                <span>SCREEN</span>
+              </div>
+
+              <div class="emblem-box" aria-hidden="true">
+                <svg viewBox="0 0 92 52" class="character-emblem">
+                  <!-- Original Bear Firefighter -->
+                  <g transform="translate(8,4)">
+                    <circle cx="16" cy="14" r="7" fill="#2c2420"/>
+                    <circle cx="10" cy="9" r="3.5" fill="#2c2420"/>
+                    <circle cx="22" cy="9" r="3.5" fill="#2c2420"/>
+                    <path d="M8 13 Q16 5 24 13 Z" fill="#d92b2b"/>
+                    <rect x="7" y="12" width="18" height="2.5" rx="1" fill="#f2c94c"/>
+                    <circle cx="16" cy="16" r="4.5" fill="#f2d3b3"/>
+                    <circle cx="14.2" cy="15.2" r="1" fill="#1b1b1b"/>
+                    <circle cx="17.8" cy="15.2" r="1" fill="#1b1b1b"/>
+                    <ellipse cx="16" cy="17.2" rx="1.6" ry="1.1" fill="#1b1b1b"/>
+                    <rect x="10" y="21" width="12" height="14" rx="4" fill="#2d5f9a"/>
+                    <rect x="10" y="27" width="12" height="2.5" fill="#f2c94c"/>
+                  </g>
+                  <!-- Original Walrus/Bear Pumper -->
+                  <g transform="translate(46,5)">
+                    <circle cx="16" cy="14" r="7.5" fill="#6b442a"/>
+                    <path d="M9 12 Q16 4 23 12 Z" fill="#2e6fb8"/>
+                    <rect x="8" y="11" width="16" height="2.5" rx="1" fill="#ffffff"/>
+                    <ellipse cx="16" cy="16.5" rx="5" ry="4" fill="#d9b38c"/>
+                    <circle cx="14" cy="14.5" r="1" fill="#1b1b1b"/>
+                    <circle cx="18" cy="14.5" r="1" fill="#1b1b1b"/>
+                    <path d="M13 18 L14 21 M19 18 L18 21" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+                    <rect x="9" y="21" width="14" height="13" rx="4" fill="#d92b2b"/>
+                  </g>
+                </svg>
+                <span class="emblem-sub">ORIGINAL FIRE CREW</span>
+              </div>
+
+              <div class="rocker-group vertical-group">
+                <div class="rocker-housing vertical">
+                  <button type="button" id="btn-ladder-up" class="rocker-half up" aria-label="Ladder Up">
+                    <span class="arrow">▲</span>
+                  </button>
+                  <button type="button" id="btn-ladder-down" class="rocker-half down" aria-label="Ladder Down">
+                    <span class="arrow">▼</span>
+                  </button>
+                </div>
+                <span class="control-label">LADDER<br /><small>W/S · ↑/↓</small></span>
+              </div>
+
+              <div class="panel-title-badge left-badge">LADDER</div>
+            </aside>
+
+            <!-- Center Bottom Screen -->
+            <div class="bottom-center-col">
+              <div class="screen-housing bottom-housing">
+                <canvas id="bottom-screen" width="360" height="220" aria-label="Bottom LCD screen"></canvas>
+              </div>
+              <div class="brand-badge">DUAL SCREEN</div>
+            </div>
+
+            <!-- Right Brushed Copper Panel -->
+            <aside class="side-panel copper-panel">
+              <div class="mode-buttons">
+                <div class="mode-row">
+                  <button type="button" id="btn-game-a" class="pill-btn" aria-label="Start Game A"></button>
+                  <span class="mode-label">GAME A <small>(1)</small></span>
+                </div>
+                <div class="mode-row">
+                  <button type="button" id="btn-game-b" class="pill-btn" aria-label="Start Game B"></button>
+                  <span class="mode-label">GAME B <small>(2)</small></span>
+                </div>
+                <div class="mode-row">
+                  <button type="button" id="btn-time" class="pill-btn" aria-label="Time Mode"></button>
+                  <span class="mode-label">TIME <small>(T)</small></span>
+                </div>
+                <div class="mode-row">
+                  <button type="button" id="btn-sound" class="pill-btn sound-btn" aria-label="Toggle Sound"></button>
+                  <span class="mode-label" id="sound-label">SOUND <small>(M)</small></span>
+                </div>
+              </div>
+
+              <div class="rocker-group horizontal-group">
+                <div class="rocker-housing horizontal">
+                  <button type="button" id="btn-roof-left" class="rocker-half left" aria-label="Roof Left">
+                    <span class="arrow">◀</span>
+                  </button>
+                  <button type="button" id="btn-roof-right" class="rocker-half right" aria-label="Roof Right">
+                    <span class="arrow">▶</span>
+                  </button>
+                </div>
+                <span class="control-label">ROOF<br /><small>A/D · ←/→</small></span>
+              </div>
+
+              <div class="panel-title-badge right-badge">ROOF</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Korean Controls & Rules Guide -->
+    <aside class="guide-panel" aria-label="게임 설명 및 조작법">
+      <h1>FIRE &amp; HOSE <span class="badge">DM-53 스타일</span></h1>
+      <p class="intro">
+        1982년 듀얼 스크린 LCD 휴대용 게임기의 플레이 방식을 그대로 옮긴 웹 버전입니다.
+        캐릭터는 오리지널 소방대원 디자인으로 새롭게 제작했습니다.
+      </p>
+
+      <div class="guide-card">
+        <h2>키보드 조작</h2>
+        <ul class="key-list">
+          <li><kbd>W</kbd> <kbd>S</kbd> 또는 <kbd>↑</kbd> <kbd>↓</kbd><span>사다리 대원 이동 (펌프 감시 / 아래·위 호스 수리)</span></li>
+          <li><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd><span>옥상 대원 이동 (3개 창문 라인에 물 뿌리기)</span></li>
+          <li><kbd>1</kbd> / <kbd>2</kbd><span>GAME A (표준) / GAME B (고속) 시작</span></li>
+          <li><kbd>T</kbd><span>TIME (시계) 모드 전환</span></li>
+          <li><kbd>M</kbd><span>효과음 켜기 / 끄기</span></li>
+        </ul>
+      </div>
+
+      <div class="guide-card">
+        <h2>게임 규칙</h2>
+        <ol class="rule-list">
+          <li><strong>펌프 감시:</strong> 사다리 대원이 맨 아래(펌프 옆)를 떠나면 펌프 대원이 게으름을 피워 수압과 물줄기 속도가 느려집니다. 수리 후에는 빠르게 아래로 복귀하세요.</li>
+          <li><strong>호스 누수 막기:</strong> 호스를 타고 올라가는 물덩어리(불룩한 부분)가 패치 지점을 지날 때 사다리 대원이 그 위치에 없으면 물이 새어 옥상 물줄기가 끊깁니다. 누수 지점으로 이동하면 즉시 막을 수 있습니다.</li>
+          <li><strong>불 끄기 &amp; 점수:</strong> 불꽃을 하나 끌 때마다 <strong>+1점</strong>, 건물 3개 라인의 불을 모두 끄면 <strong>+15점 보너스</strong>를 얻습니다.</li>
+          <li><strong>미스 &amp; 300점 보너스:</strong> 불이 옥상까지 올라오면 1미스(3미스 시 게임 오버). <strong>300점</strong>(및 300점 배수)에 도달하면 누적 미스가 모두 초기화되며, 노미스 상태였다면 미스/누수 전까지 점수가 2배가 되는 <strong>CHANCE TIME</strong>이 발동합니다!</li>
+        </ol>
+      </div>
+    </aside>
+  </main>
+
+  <script src="audio.js"></script>
+  <script src="renderer.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
