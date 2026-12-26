@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="최대 10×10(100조각)까지 지원하는 3D 젬 타일 슐테 테이블(Schulte Table) 집중력 게임"
+    />
+    <title>123table — Schulte Table | CrowGames</title>
+    <link rel="stylesheet" href="../shared/game-nav.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./game.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="game-header">
+        <div class="header-left">
+          <a
+            class="crowgames-home"
+            href="../"
+            aria-label="CrowGames 홈으로"
+            title="CrowGames 홈으로"
+            >홈</a
+          >
+          <div class="title-block">
+            <h1>123table</h1>
+            <p class="subtitle">Schulte Table</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="sound-toggle"
+            class="action-btn is-active"
+            aria-pressed="true"
+            title="효과음 켜기/끄기"
+          >
+            효과음 ON
+          </button>
+          <button
+            type="button"
+            id="trace-toggle"
+            class="action-btn"
+            aria-pressed="false"
+            title="정답을 눌러도 타일 흔적을 남기지 않는 하드코어 옵션"
+          >
+            흔적 숨김
+          </button>
+          <button
+            type="button"
+            id="reset-btn"
+            class="action-btn action-btn--primary"
+            title="새 게임 시작 (단축키: R)"
+          >
+            새 게임
+          </button>
+        </div>
+      </header>
+
+      <section class="controls-panel" aria-label="게임 설정">
+        <div class="control-group">
+          <span class="control-label">모드</span>
+          <div class="segmented-group" id="mode-group" role="group" aria-label="게임 모드 선택">
+            <button type="button" class="seg-btn is-active" data-mode="classic" aria-pressed="true">
+              오름차순 <span class="seg-sub">1 → N</span>
+            </button>
+            <button type="button" class="seg-btn" data-mode="reverse" aria-pressed="false">
+              내림차순 <span class="seg-sub">N → 1</span>
+            </button>
+            <button type="button" class="seg-btn" data-mode="alternating" aria-pressed="false">
+              컬러 교차 <span class="seg-sub">빨강·파랑</span>
+            </button>
+            <button type="button" class="seg-btn" data-mode="shuffle" aria-pressed="false">
+              셔플 <span class="seg-sub">클릭마다 섞기</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span class="control-label">보드 크기</span>
+            <span class="tile-count-badge" id="tile-count-badge">25조각</span>
+          </div>
+          <div class="size-group" id="size-group" role="group" aria-label="보드 크기 선택">
+            <button type="button" class="size-btn" data-size="3" aria-pressed="false">3×3</button>
+            <button type="button" class="size-btn" data-size="4" aria-pressed="false">4×4</button>
+            <button type="button" class="size-btn is-active" data-size="5" aria-pressed="true">5×5</button>
+            <button type="button" class="size-btn" data-size="6" aria-pressed="false">6×6</button>
+            <button type="button" class="size-btn" data-size="7" aria-pressed="false">7×7</button>
+            <button type="button" class="size-btn" data-size="8" aria-pressed="false">8×8</button>
+            <button type="button" class="size-btn" data-size="9" aria-pressed="false">9×9</button>
+            <button type="button" class="size-btn" data-size="10" aria-pressed="false">10×10</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="hud-strip" aria-label="게임 상태">
+        <div class="hud-card hud-card--target">
+          <span class="hud-label">다음 목표</span>
+          <div class="target-display" id="target-display">
+            <span class="target-gem" id="target-gem" data-gem="ruby">1</span>
+            <span class="target-color-label" id="target-color-label" hidden>빨강</span>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <span class="hud-label">시간</span>
+          <span class="hud-value tabular" id="timer-value">00.00s</span>
+        </div>
+
+        <div class="hud-card">
+          <span class="hud-label">진행</span>
+          <span class="hud-value tabular" id="progress-value">0 / 25</span>
+        </div>
+
+        <div class="hud-card">
+          <span class="hud-label">실수</span>
+          <span class="hud-value tabular" id="mistakes-value">0</span>
+        </div>
+
+        <div class="hud-card">
+          <span class="hud-label">최고 기록</span>
+          <span class="hud-value tabular" id="best-value">--.--s</span>
+        </div>
+      </section>
+
+      <main class="board-stage">
+        <div
+          id="board"
+          class="schulte-board"
+          role="grid"
+          aria-label="슐테 테이블 보드"
+          data-size="5"
+        ></div>
+
+        <div
+          id="result-overlay"
+          class="result-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="result-title"
+          hidden
+        >
+          <div class="result-card">
+            <div class="result-badge" id="result-record-badge" hidden>NEW RECORD!</div>
+            <h2 id="result-title">클리어!</h2>
+            <p class="result-mode-summary" id="result-summary">오름차순 · 5×5 (25조각)</p>
+
+            <div class="result-time-hero tabular" id="result-time">00.00s</div>
+
+            <dl class="result-stats">
+              <div class="stat-item">
+                <dt>실수</dt>
+                <dd id="result-mistakes" class="tabular">0회</dd>
+              </div>
+              <div class="stat-item">
+                <dt>정확도</dt>
+                <dd id="result-accuracy" class="tabular">100%</dd>
+              </div>
+              <div class="stat-item">
+                <dt>타일당 평균</dt>
+                <dd id="result-avg" class="tabular">0.00s</dd>
+              </div>
+            </dl>
+
+            <div class="result-actions">
+              <button type="button" id="play-again-btn" class="action-btn action-btn--primary">
+                다시 플레이
+              </button>
+              <button type="button" id="next-size-btn" class="action-btn">
+                다음 크기 도전
+              </button>
+              <button type="button" id="close-result-btn" class="action-btn">
+                닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
