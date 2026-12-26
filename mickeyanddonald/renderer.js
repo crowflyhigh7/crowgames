@@ -723,32 +723,18 @@ class DualScreenRenderer {
     this.drawSprite(ctx, "chickSleep", cx + 4, 168, 48, 46, slacking);
   }
 
-  // Stage Clear cheering companion cameo on right roof ledge
+  // Stage Clear cheering chick cameo & heart on right roof ledge
   drawStageClearCameo(ctx, active, phase) {
-    const cx = 304;
-    const cy = 44;
+    const bounce = phase ? -3 : 0;
+    this.drawSprite(ctx, "chickPump", 306, 64 + bounce, 34, 34, active, true);
+
+    const hx = 296;
+    const hy = 24 + (phase ? -2 : 1);
     this.withLcdStyle(ctx, active, () => {
-      const wave = phase ? -5 : -1;
       ctx.beginPath();
-      ctx.arc(cx, cy - 7, 6.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.roundRect(cx - 6, cy, 12, 12, 4);
-      ctx.fill();
-      ctx.fillRect(cx - 5, cy + 12, 3.5, 6);
-      ctx.fillRect(cx + 1.5, cy + 12, 3.5, 6);
-
-      // Waving arm
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(cx - 5, cy + 2);
-      ctx.lineTo(cx - 12, cy - 6 + wave);
-      ctx.stroke();
-
-      // Little star/heart icon
-      ctx.beginPath();
-      ctx.arc(cx - 14, cy - 15 + wave, 3, 0, Math.PI * 2);
+      ctx.moveTo(hx, hy + 3);
+      ctx.bezierCurveTo(hx - 6, hy - 2, hx - 6, hy - 7, hx, hy - 3);
+      ctx.bezierCurveTo(hx + 6, hy - 7, hx + 6, hy - 2, hx, hy + 3);
       ctx.fill();
     });
   }
