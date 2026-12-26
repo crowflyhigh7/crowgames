@@ -60,38 +60,75 @@
       </header>
 
       <section class="controls-panel" aria-label="게임 설정">
-        <div class="control-group">
-          <span class="control-label">모드</span>
-          <div class="segmented-group" id="mode-group" role="group" aria-label="게임 모드 선택">
-            <button type="button" class="seg-btn is-active" data-mode="classic" aria-pressed="true">
-              오름차순 <span class="seg-sub">1 → N</span>
-            </button>
-            <button type="button" class="seg-btn" data-mode="reverse" aria-pressed="false">
-              내림차순 <span class="seg-sub">N → 1</span>
-            </button>
-            <button type="button" class="seg-btn" data-mode="alternating" aria-pressed="false">
-              컬러 교차 <span class="seg-sub">빨강·파랑</span>
-            </button>
-            <button type="button" class="seg-btn" data-mode="shuffle" aria-pressed="false">
-              셔플 <span class="seg-sub">클릭마다 섞기</span>
-            </button>
+        <div class="controls-row controls-row--top">
+          <div class="control-group">
+            <span class="control-label">모드</span>
+            <div class="segmented-group" id="mode-group" role="group" aria-label="게임 모드 선택">
+              <button type="button" class="seg-btn is-active" data-mode="classic" aria-pressed="true">
+                오름차순 <span class="seg-sub">1→N</span>
+              </button>
+              <button type="button" class="seg-btn" data-mode="reverse" aria-pressed="false">
+                내림차순 <span class="seg-sub">N→1</span>
+              </button>
+              <button type="button" class="seg-btn" data-mode="alternating" aria-pressed="false">
+                컬러 교차 <span class="seg-sub">교차</span>
+              </button>
+              <button type="button" class="seg-btn" data-mode="shuffle" aria-pressed="false">
+                셔플 <span class="seg-sub">섞기</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">외곽</span>
+            <div class="outline-group" id="outline-group" role="group" aria-label="보드 외곽 모양 선택">
+              <button type="button" class="seg-btn is-active" data-outline="square" aria-pressed="true">
+                정사각
+              </button>
+              <button type="button" class="seg-btn" data-outline="circle" aria-pressed="false">
+                원형
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="control-group">
-          <div class="control-label-row">
-            <span class="control-label">보드 크기</span>
-            <span class="tile-count-badge" id="tile-count-badge">25조각</span>
+        <div class="controls-row controls-row--bottom">
+          <div class="control-group">
+            <span class="control-label">스타일</span>
+            <div class="style-group" id="style-group" role="group" aria-label="조각 스타일 선택">
+              <button type="button" class="style-btn is-active" data-style="gem-grid" aria-pressed="true">
+                클래식 젬
+              </button>
+              <button type="button" class="style-btn" data-style="crystal" aria-pressed="false">
+                컷 크리스탈
+              </button>
+              <button type="button" class="style-btn" data-style="pebble" aria-pressed="false">
+                조약돌 젤리
+              </button>
+              <button type="button" class="style-btn" data-style="orbs" aria-pressed="false">
+                유리 구슬
+              </button>
+              <button type="button" class="style-btn" data-style="mono" aria-pressed="false">
+                흑백 클래식
+              </button>
+            </div>
           </div>
-          <div class="size-group" id="size-group" role="group" aria-label="보드 크기 선택">
-            <button type="button" class="size-btn" data-size="3" aria-pressed="false">3×3</button>
-            <button type="button" class="size-btn" data-size="4" aria-pressed="false">4×4</button>
-            <button type="button" class="size-btn is-active" data-size="5" aria-pressed="true">5×5</button>
-            <button type="button" class="size-btn" data-size="6" aria-pressed="false">6×6</button>
-            <button type="button" class="size-btn" data-size="7" aria-pressed="false">7×7</button>
-            <button type="button" class="size-btn" data-size="8" aria-pressed="false">8×8</button>
-            <button type="button" class="size-btn" data-size="9" aria-pressed="false">9×9</button>
-            <button type="button" class="size-btn" data-size="10" aria-pressed="false">10×10</button>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <span class="control-label">크기</span>
+              <span class="tile-count-badge" id="tile-count-badge">25조각</span>
+            </div>
+            <div class="size-group" id="size-group" role="group" aria-label="보드 크기 선택">
+              <button type="button" class="size-btn" data-size="3" aria-pressed="false">3×3</button>
+              <button type="button" class="size-btn" data-size="4" aria-pressed="false">4×4</button>
+              <button type="button" class="size-btn is-active" data-size="5" aria-pressed="true">5×5</button>
+              <button type="button" class="size-btn" data-size="6" aria-pressed="false">6×6</button>
+              <button type="button" class="size-btn" data-size="7" aria-pressed="false">7×7</button>
+              <button type="button" class="size-btn" data-size="8" aria-pressed="false">8×8</button>
+              <button type="button" class="size-btn" data-size="9" aria-pressed="false">9×9</button>
+              <button type="button" class="size-btn" data-size="10" aria-pressed="false">10×10</button>
+            </div>
           </div>
         </div>
       </section>

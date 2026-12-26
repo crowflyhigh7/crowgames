@@ -1,7 +1,20 @@
 (() => {
   'use strict';
 
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   const GEM_PALETTE = ['ruby', 'sapphire', 'emerald', 'amethyst', 'amber', 'cyan', 'rose'];
+
+  const GEM_DEFS = {
+    ruby: { top: '#ff8fa3', mid: '#e11d48', bot: '#881337', edge: '#4c0519' },
+    sapphire: { top: '#7dd3fc', mid: '#2563eb', bot: '#1e3a8a', edge: '#172554' },
+    emerald: { top: '#6ee7b7', mid: '#059669', bot: '#064e3b', edge: '#022c22' },
+    amethyst: { top: '#e879f9', mid: '#9333ea', bot: '#4c1d95', edge: '#2e1065' },
+    amber: { top: '#fde047', mid: '#d97706', bot: '#78350f', edge: '#451a03' },
+    cyan: { top: '#67e8f9', mid: '#0891b2', bot: '#164e63', edge: '#083344' },
+    rose: { top: '#f9a8d4', mid: '#db2777', bot: '#831843', edge: '#500724' },
+    'mono-light': { top: '#ffffff', mid: '#f1f5f9', bot: '#cbd5e1', edge: '#64748b' },
+    'mono-dark': { top: '#333b4f', mid: '#1e2433', bot: '#0f131d', edge: '#020617' },
+  };
 
   const MODE_LABELS = {
     classic: '오름차순',
@@ -10,13 +23,29 @@
     shuffle: '셔플',
   };
 
+  const OUTLINE_LABELS = {
+    square: '정사각',
+    circle: '원형',
+  };
+
+  const STYLE_LABELS = {
+    'gem-grid': '클래식 젬',
+    crystal: '컷 크리스탈',
+    pebble: '조약돌 젤리',
+    orbs: '유리 구슬',
+    mono: '흑백 클래식',
+  };
+
   const state = {
     size: 5,
     mode: 'classic',
+    outline: 'square', // 'square' | 'circle'
+    style: 'gem-grid', // 'gem-grid' | 'crystal' | 'pebble' | 'orbs' | 'mono'
     hideTrace: false,
     soundEnabled: true,
     status: 'ready', // 'ready' | 'playing' | 'finished'
     tiles: [],
+    shapes: [], // cached geometry per puzzle so shuffle keeps layout stable
     sequence: [],
     stepIndex: 0,
     mistakes: 0,
@@ -28,6 +57,8 @@
   // DOM References
   const boardEl = document.getElementById('board');
   const modeGroupEl = document.getElementById('mode-group');
+  const outlineGroupEl = document.getElementById('outline-group');
+  const styleGroupEl = document.getElementById('style-group');
   const sizeGroupEl = document.getElementById('size-group');
   const tileCountBadgeEl = document.getElementById('tile-count-badge');
   const soundToggleEl = document.getElementById('sound-toggle');
@@ -161,7 +192,7 @@
 
   function getBestRecordKey() {
     const traceSuffix = state.hideTrace ? 'hc' : 'std';
-    return `123table_best_${state.mode}_${state.size}_${traceSuffix}`;
+    return `123table_best_${state.mode}_${state.outline}_${state.style}_${state.size}_${traceSuffix}`;
   }
 
   function loadBestRecord() {
@@ -183,22 +214,322 @@
     }
   }
 
+  // =========================================================================
+  // Geometry Generators (Random Non-Concentric Voronoi & Circle Packing)
+  // =========================================================================
+  function randomPointInOutline(outline, margin) {
+    if (outline === 'square') {
+      const span = 400 - margin * 2;
+      return {
+        x: margin + Math.random() * span,
+        y: margin + Math.random() * span,
+      };
+    }
+    const maxR = 200 - margin;
+    const r = maxR * Math.sqrt(Math.random());
+    const theta = Math.random() * Math.PI * 2;
+    return {
+      x: 200 + r * Math.cos(theta),
+      y: 200 + r * Math.sin(theta),
+    };
+  }
+
+  function sampleBestCandidates(count, outline, margin, candidatesPerPoint = 14) {
+    const pts = [];
+    for (let i = 0; i < count; i += 1) {
+      if (pts.length === 0) {
+        pts.push(randomPointInOutline(outline, margin));
+        continue;
+      }
+      let bestPt = null;
+      let bestDistSq = -1;
+      for (let c = 0; c < candidatesPerPoint; c += 1) {
+        const cand = randomPointInOutline(outline, margin);
+        let minDistSq = Infinity;
+        for (let j = 0; j < pts.length; j += 1) {
+          const dx = cand.x - pts[j].x;
+          const dy = cand.y - pts[j].y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < minDistSq) minDistSq = d2;
+        }
+        if (minDistSq > bestDistSq) {
+          bestDistSq = minDistSq;
+          bestPt = cand;
+        }
+      }
+      pts.push(bestPt);
+    }
+    return pts;
+  }
+
+  function getBoundsPolygon(outline) {
+    if (outline === 'square') {
+      return [
+        { x: 18, y: 18 },
+        { x: 382, y: 18 },
+        { x: 382, y: 382 },
+        { x: 18, y: 382 },
+      ];
+    }
+    const pts = [];
+    const sides = 64;
+    const r = 182;
+    for (let i = 0; i < sides; i += 1) {
+      const ang = (i / sides) * Math.PI * 2;
+      pts.push({ x: 200 + r * Math.cos(ang), y: 200 + r * Math.sin(ang) });
+    }
+    return pts;
+  }
+
+  function polygonCentroid(poly) {
+    if (!poly || poly.length === 0) return { x: 200, y: 200 };
+    let area = 0;
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < poly.length; i += 1) {
+      const p0 = poly[i];
+      const p1 = poly[(i + 1) % poly.length];
+      const cross = p0.x * p1.y - p1.x * p0.y;
+      area += cross;
+      cx += (p0.x + p1.x) * cross;
+      cy += (p0.y + p1.y) * cross;
+    }
+    area *= 0.5;
+    if (Math.abs(area) < 1e-4) {
+      const sx = poly.reduce((acc, p) => acc + p.x, 0) / poly.length;
+      const sy = poly.reduce((acc, p) => acc + p.y, 0) / poly.length;
+      return { x: sx, y: sy };
+    }
+    return { x: cx / (6 * area), y: cy / (6 * area) };
+  }
+
+  function clipPolygonHalfPlane(poly, mx, my, nx, ny) {
+    if (poly.length === 0) return [];
+    const out = [];
+    for (let i = 0; i < poly.length; i += 1) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const da = (a.x - mx) * nx + (a.y - my) * ny;
+      const db = (b.x - mx) * nx + (b.y - my) * ny;
+      const inA = da <= 0;
+      const inB = db <= 0;
+      if (inA && inB) {
+        out.push(b);
+      } else if (inA && !inB) {
+        const t = da / (da - db);
+        out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
+      } else if (!inA && inB) {
+        const t = da / (da - db);
+        out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
+        out.push(b);
+      }
+    }
+    return out;
+  }
+
+  function computeVoronoiCells(seeds, boundsPoly) {
+    return seeds.map((site, idx) => {
+      let cell = boundsPoly.slice();
+      for (let j = 0; j < seeds.length; j += 1) {
+        if (idx === j) continue;
+        const other = seeds[j];
+        const mx = (site.x + other.x) * 0.5;
+        const my = (site.y + other.y) * 0.5;
+        const nx = other.x - site.x;
+        const ny = other.y - site.y;
+        cell = clipPolygonHalfPlane(cell, mx, my, nx, ny);
+        if (cell.length < 3) break;
+      }
+      return cell;
+    });
+  }
+
+  function generateRandomVoronoi(count, outline) {
+    const bounds = getBoundsPolygon(outline);
+    const margin = outline === 'square' ? 28 : 26;
+    let seeds = sampleBestCandidates(count, outline, margin, 14);
+    let cells = computeVoronoiCells(seeds, bounds);
+
+    // 1 damped Lloyd pass (65%) keeps shapes irregular & non-concentric while guaranteeing readable area
+    seeds = cells.map((cell, i) => {
+      if (cell.length < 3) return seeds[i];
+      const c = polygonCentroid(cell);
+      return {
+        x: seeds[i].x + (c.x - seeds[i].x) * 0.65,
+        y: seeds[i].y + (c.y - seeds[i].y) * 0.65,
+      };
+    });
+    cells = computeVoronoiCells(seeds, bounds);
+
+    return cells.map((cell, i) => {
+      const poly = cell.length >= 3 ? cell : [
+        { x: seeds[i].x - 10, y: seeds[i].y - 10 },
+        { x: seeds[i].x + 10, y: seeds[i].y - 10 },
+        { x: seeds[i].x + 10, y: seeds[i].y + 10 },
+        { x: seeds[i].x - 10, y: seeds[i].y + 10 },
+      ];
+      return { kind: 'poly', poly };
+    });
+  }
+
+  function generateRandomOrbs(count, outline) {
+    const containerRadius = 176;
+    const squareMin = 22;
+    const squareMax = 378;
+    const area =
+      outline === 'circle'
+        ? Math.PI * containerRadius * containerRadius
+        : (squareMax - squareMin) * (squareMax - squareMin);
+
+    const rBase = Math.sqrt((0.70 * area) / (Math.PI * count));
+    const seeds = sampleBestCandidates(count, outline, 22 + rBase, 14);
+    const orbs = seeds.map((pt) => ({
+      x: pt.x,
+      y: pt.y,
+      r: rBase * (0.89 + Math.random() * 0.22),
+    }));
+
+    const pad = count >= 64 ? 1.8 : 2.8;
+    const iterations = 110;
+
+    for (let iter = 0; iter < iterations; iter += 1) {
+      // Pairwise repulsion
+      for (let i = 0; i < orbs.length; i += 1) {
+        for (let j = i + 1; j < orbs.length; j += 1) {
+          const a = orbs[i];
+          const b = orbs[j];
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let dist = Math.hypot(dx, dy);
+          const minDist = a.r + b.r + pad;
+
+          if (dist < 0.001) {
+            dx = (Math.random() - 0.5) * 0.2;
+            dy = (Math.random() - 0.5) * 0.2;
+            dist = Math.hypot(dx, dy) || 0.1;
+          }
+
+          if (dist < minDist) {
+            const overlap = (minDist - dist) * 0.5;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+          }
+        }
+      }
+
+      // Clamp inside boundary
+      for (let i = 0; i < orbs.length; i += 1) {
+        const o = orbs[i];
+        if (outline === 'circle') {
+          const dx = o.x - 200;
+          const dy = o.y - 200;
+          const dist = Math.hypot(dx, dy);
+          const maxDist = containerRadius - o.r;
+          if (dist > maxDist && dist > 0) {
+            o.x = 200 + (dx / dist) * maxDist;
+            o.y = 200 + (dy / dist) * maxDist;
+          }
+        } else {
+          o.x = Math.max(squareMin + o.r, Math.min(squareMax - o.r, o.x));
+          o.y = Math.max(squareMin + o.r, Math.min(squareMax - o.r, o.y));
+        }
+      }
+    }
+
+    // Final safety shrink pass if any pair still touches tightly
+    for (let i = 0; i < orbs.length; i += 1) {
+      for (let j = i + 1; j < orbs.length; j += 1) {
+        const a = orbs[i];
+        const b = orbs[j];
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        const minDist = a.r + b.r + 1.5;
+        if (dist < minDist) {
+          const scale = Math.max(0.78, (dist - 1.5) / (a.r + b.r));
+          a.r *= scale;
+          b.r *= scale;
+        }
+      }
+    }
+
+    return orbs.map((o) => ({ kind: 'orb', x: o.x, y: o.y, r: o.r }));
+  }
+
+  function insetPolygon(poly, px) {
+    const c = polygonCentroid(poly);
+    return poly.map((p) => {
+      const dx = p.x - c.x;
+      const dy = p.y - c.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const scale = Math.max(0.2, (dist - px) / dist);
+      return { x: c.x + dx * scale, y: c.y + dy * scale };
+    });
+  }
+
+  function scalePolygon(poly, factor) {
+    const c = polygonCentroid(poly);
+    return poly.map((p) => ({
+      x: c.x + (p.x - c.x) * factor,
+      y: c.y + (p.y - c.y) * factor,
+    }));
+  }
+
+  function polyToPointsAttr(poly) {
+    return poly.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  }
+
+  function polyToRoundedPath(poly, roundness = 0.36) {
+    if (poly.length < 3) return '';
+    const n = poly.length;
+    const parts = [];
+    for (let i = 0; i < n; i += 1) {
+      const prev = poly[(i - 1 + n) % n];
+      const curr = poly[i];
+      const next = poly[(i + 1) % n];
+      const startX = curr.x + (prev.x - curr.x) * roundness;
+      const startY = curr.y + (prev.y - curr.y) * roundness;
+      const endX = curr.x + (next.x - curr.x) * roundness;
+      const endY = curr.y + (next.y - curr.y) * roundness;
+      if (i === 0) {
+        parts.push(`M ${startX.toFixed(1)} ${startY.toFixed(1)}`);
+      } else {
+        parts.push(`L ${startX.toFixed(1)} ${startY.toFixed(1)}`);
+      }
+      parts.push(`Q ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`);
+    }
+    parts.push('Z');
+    return parts.join(' ');
+  }
+
+  // =========================================================================
   // Puzzle Generation
+  // =========================================================================
+  function isSvgBoardMode() {
+    if (state.outline === 'circle') return true;
+    return state.style === 'crystal' || state.style === 'pebble' || state.style === 'orbs';
+  }
+
   function buildPuzzle() {
     const total = state.size * state.size;
     const tiles = [];
     const sequence = [];
+    const isMono = state.style === 'mono';
 
     if (state.mode === 'alternating') {
       const redCount = Math.ceil(total / 2);
       const blueCount = Math.floor(total / 2);
+      const gemA = isMono ? 'mono-dark' : 'ruby';
+      const gemB = isMono ? 'mono-light' : 'sapphire';
 
       for (let v = 1; v <= redCount; v += 1) {
         tiles.push({
-          id: `r-${v}`,
+          id: `a-${v}`,
           value: v,
           color: 'red',
-          gem: 'ruby',
+          gem: gemA,
           cleared: false,
         });
       }
@@ -207,20 +538,20 @@
           id: `b-${v}`,
           value: v,
           color: 'blue',
-          gem: 'sapphire',
+          gem: gemB,
           cleared: false,
         });
       }
 
       for (let v = 1; v <= redCount; v += 1) {
-        sequence.push({ value: v, color: 'red', gem: 'ruby' });
+        sequence.push({ value: v, color: 'red', gem: gemA });
         if (v <= blueCount) {
-          sequence.push({ value: v, color: 'blue', gem: 'sapphire' });
+          sequence.push({ value: v, color: 'blue', gem: gemB });
         }
       }
     } else {
       for (let v = 1; v <= total; v += 1) {
-        const gem = GEM_PALETTE[(v - 1) % GEM_PALETTE.length];
+        const gem = isMono ? 'mono-light' : GEM_PALETTE[(v - 1) % GEM_PALETTE.length];
         tiles.push({
           id: `n-${v}`,
           value: v,
@@ -232,12 +563,12 @@
 
       if (state.mode === 'reverse') {
         for (let v = total; v >= 1; v -= 1) {
-          const gem = GEM_PALETTE[(v - 1) % GEM_PALETTE.length];
+          const gem = isMono ? 'mono-light' : GEM_PALETTE[(v - 1) % GEM_PALETTE.length];
           sequence.push({ value: v, color: 'neutral', gem });
         }
       } else {
         for (let v = 1; v <= total; v += 1) {
-          const gem = GEM_PALETTE[(v - 1) % GEM_PALETTE.length];
+          const gem = isMono ? 'mono-light' : GEM_PALETTE[(v - 1) % GEM_PALETTE.length];
           sequence.push({ value: v, color: 'neutral', gem });
         }
       }
@@ -246,6 +577,15 @@
     shuffleArray(tiles);
     state.tiles = tiles;
     state.sequence = sequence;
+
+    if (isSvgBoardMode()) {
+      state.shapes =
+        state.style === 'orbs'
+          ? generateRandomOrbs(total, state.outline)
+          : generateRandomVoronoi(total, state.outline);
+    } else {
+      state.shapes = [];
+    }
   }
 
   // Timer Loop
@@ -263,11 +603,67 @@
     state.rafId = requestAnimationFrame(tickTimer);
   }
 
-  // Rendering
-  function renderBoard(animateShuffle = false) {
-    boardEl.dataset.size = String(state.size);
-    const fragment = document.createDocumentFragment();
+  // =========================================================================
+  // Rendering (HTML Grid vs SVG)
+  // =========================================================================
+  function createSvgEl(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, String(v));
+    }
+    return el;
+  }
 
+  function buildSvgDefs(svg) {
+    const defs = createSvgEl('defs');
+
+    Object.entries(GEM_DEFS).forEach(([id, g]) => {
+      const lin = createSvgEl('linearGradient', {
+        id: `grad-${id}`,
+        x1: '15%',
+        y1: '5%',
+        x2: '85%',
+        y2: '95%',
+      });
+      lin.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': g.top }));
+      lin.appendChild(createSvgEl('stop', { offset: '55%', 'stop-color': g.mid }));
+      lin.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': g.bot }));
+      defs.appendChild(lin);
+
+      const rad = createSvgEl('radialGradient', {
+        id: `orb-${id}`,
+        cx: '34%',
+        cy: '30%',
+        r: '68%',
+      });
+      rad.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.9' }));
+      rad.appendChild(createSvgEl('stop', { offset: '22%', 'stop-color': g.top }));
+      rad.appendChild(createSvgEl('stop', { offset: '68%', 'stop-color': g.mid }));
+      rad.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': g.bot }));
+      defs.appendChild(rad);
+    });
+
+    const gloss = createSvgEl('linearGradient', {
+      id: 'svg-gloss',
+      x1: '0%',
+      y1: '0%',
+      x2: '0%',
+      y2: '100%',
+    });
+    gloss.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.46' }));
+    gloss.appendChild(createSvgEl('stop', { offset: '65%', 'stop-color': '#ffffff', 'stop-opacity': '0.06' }));
+    gloss.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0' }));
+    defs.appendChild(gloss);
+
+    svg.appendChild(defs);
+  }
+
+  function renderHtmlGridBoard(animateShuffle) {
+    boardEl.classList.remove('is-svg-mode');
+    boardEl.dataset.size = String(state.size);
+    boardEl.dataset.style = state.style;
+
+    const fragment = document.createDocumentFragment();
     state.tiles.forEach((tile, index) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -282,8 +678,7 @@
       btn.dataset.gem = tile.gem;
       btn.setAttribute('role', 'gridcell');
 
-      const colorPrefix =
-        tile.color === 'red' ? '빨강 ' : tile.color === 'blue' ? '파랑 ' : '';
+      const colorPrefix = getAriaColorPrefix(tile.color);
       btn.setAttribute('aria-label', `${colorPrefix}${tile.value}`);
 
       const numSpan = document.createElement('span');
@@ -297,6 +692,238 @@
     boardEl.replaceChildren(fragment);
   }
 
+  function getSvgFontSize() {
+    if (state.size <= 3) return 28;
+    if (state.size === 4) return 23;
+    if (state.size === 5) return 19;
+    if (state.size === 6) return 16;
+    if (state.size === 7) return 14;
+    if (state.size === 8) return 12.5;
+    if (state.size === 9) return 11.2;
+    return 10.2;
+  }
+
+  function renderSvgBoard(animateShuffle) {
+    boardEl.classList.add('is-svg-mode');
+    boardEl.dataset.size = String(state.size);
+    boardEl.dataset.style = state.style;
+
+    const svg = createSvgEl('svg', {
+      class: 'svg-board',
+      viewBox: '0 0 400 400',
+      role: 'grid',
+      'aria-label': '슐테 테이블 보드',
+    });
+
+    buildSvgDefs(svg);
+
+    const frameStroke =
+      state.style === 'mono' ? 'rgba(203, 213, 225, 0.4)' : 'rgba(234, 179, 8, 0.5)';
+
+    if (state.outline === 'square') {
+      svg.appendChild(
+        createSvgEl('rect', {
+          x: 10,
+          y: 10,
+          width: 380,
+          height: 380,
+          rx: 20,
+          fill: '#080c19',
+          stroke: frameStroke,
+          'stroke-width': 3,
+        }),
+      );
+    } else {
+      svg.appendChild(
+        createSvgEl('circle', {
+          cx: 200,
+          cy: 200,
+          r: 190,
+          fill: '#080c19',
+          stroke: frameStroke,
+          'stroke-width': 3,
+        }),
+      );
+    }
+
+    const baseFont = getSvgFontSize();
+
+    state.tiles.forEach((tile, index) => {
+      const shape = state.shapes[index];
+      if (!shape) return;
+
+      const g = createSvgEl('g', {
+        class: 'svg-piece',
+        tabindex: '0',
+        role: 'gridcell',
+        'data-index': index,
+        'aria-label': `${getAriaColorPrefix(tile.color)}${tile.value}`,
+      });
+
+      if (tile.cleared && !state.hideTrace) {
+        g.classList.add('is-cleared');
+      }
+      if (animateShuffle && (!tile.cleared || state.hideTrace)) {
+        g.classList.add('is-shuffled');
+      }
+
+      const gemDef = GEM_DEFS[tile.gem] || GEM_DEFS.ruby;
+      let cx = 200;
+      let cy = 200;
+      let fontSize = baseFont;
+
+      if (shape.kind === 'orb') {
+        cx = shape.x;
+        cy = shape.y;
+        fontSize = Math.max(9.5, Math.min(baseFont * 1.05, shape.r * 0.92));
+
+        // Recessed socket shadow
+        g.appendChild(
+          createSvgEl('circle', {
+            cx: cx.toFixed(1),
+            cy: (cy + 2.5).toFixed(1),
+            r: shape.r.toFixed(1),
+            fill: gemDef.edge,
+          }),
+        );
+        // 3D Glass Orb
+        g.appendChild(
+          createSvgEl('circle', {
+            cx: cx.toFixed(1),
+            cy: cy.toFixed(1),
+            r: shape.r.toFixed(1),
+            fill: `url(#orb-${tile.gem})`,
+            stroke: 'rgba(255, 255, 255, 0.45)',
+            'stroke-width': 1.2,
+          }),
+        );
+        // Specular highlight
+        g.appendChild(
+          createSvgEl('ellipse', {
+            cx: (cx - shape.r * 0.22).toFixed(1),
+            cy: (cy - shape.r * 0.34).toFixed(1),
+            rx: (shape.r * 0.42).toFixed(1),
+            ry: (shape.r * 0.22).toFixed(1),
+            fill: 'rgba(255, 255, 255, 0.46)',
+            'pointer-events': 'none',
+          }),
+        );
+      } else {
+        const poly = shape.poly;
+        const insetPx = state.size >= 8 ? 1.4 : 2.1;
+
+        if (state.style === 'pebble') {
+          const pebble = scalePolygon(poly, state.size >= 8 ? 0.91 : 0.88);
+          const shadow = pebble.map((p) => ({ x: p.x, y: p.y + 3 }));
+          const shine = scalePolygon(pebble, 0.72).map((p) => ({ x: p.x, y: p.y - 2 }));
+          const c = polygonCentroid(pebble);
+          cx = c.x;
+          cy = c.y;
+
+          g.appendChild(
+            createSvgEl('path', {
+              d: polyToRoundedPath(shadow, 0.36),
+              fill: gemDef.edge,
+              'pointer-events': 'none',
+            }),
+          );
+          g.appendChild(
+            createSvgEl('path', {
+              d: polyToRoundedPath(pebble, 0.36),
+              fill: `url(#grad-${tile.gem})`,
+              stroke: 'rgba(255, 255, 255, 0.45)',
+              'stroke-width': 1.2,
+            }),
+          );
+          g.appendChild(
+            createSvgEl('path', {
+              d: polyToRoundedPath(shine, 0.36),
+              fill: 'url(#svg-gloss)',
+              'pointer-events': 'none',
+            }),
+          );
+        } else {
+          // crystal, gem-grid (circle), or mono (circle)
+          const inset = insetPolygon(poly, insetPx);
+          const c = polygonCentroid(inset);
+          cx = c.x;
+          cy = c.y;
+
+          g.appendChild(
+            createSvgEl('polygon', {
+              points: polyToPointsAttr(inset),
+              fill: `url(#grad-${tile.gem})`,
+              stroke:
+                tile.gem === 'mono-light'
+                  ? '#94a3b8'
+                  : 'rgba(255, 255, 255, 0.5)',
+              'stroke-width': state.size >= 8 ? 1 : 1.35,
+              'stroke-linejoin': state.style === 'crystal' ? 'miter' : 'round',
+            }),
+          );
+
+          if (state.style === 'crystal' && inset.length >= 3) {
+            const facet = [inset[0], inset[1], inset[Math.floor(inset.length / 2)]];
+            g.appendChild(
+              createSvgEl('polygon', {
+                points: polyToPointsAttr(facet),
+                fill: 'rgba(255, 255, 255, 0.22)',
+                'pointer-events': 'none',
+              }),
+            );
+          } else if (state.style !== 'mono') {
+            const innerShine = scalePolygon(inset, 0.8);
+            g.appendChild(
+              createSvgEl('polygon', {
+                points: polyToPointsAttr(innerShine),
+                fill: 'url(#svg-gloss)',
+                'pointer-events': 'none',
+              }),
+            );
+          }
+        }
+      }
+
+      const labelClass =
+        tile.gem === 'mono-light'
+          ? 'svg-piece-label is-mono-light'
+          : tile.gem === 'mono-dark'
+            ? 'svg-piece-label is-mono-dark'
+            : 'svg-piece-label';
+
+      const textEl = createSvgEl('text', {
+        x: cx.toFixed(1),
+        y: cy.toFixed(1),
+        class: labelClass,
+        'font-size': fontSize.toFixed(1),
+      });
+      textEl.textContent = String(tile.value);
+      g.appendChild(textEl);
+
+      svg.appendChild(g);
+    });
+
+    boardEl.replaceChildren(svg);
+  }
+
+  function renderBoard(animateShuffle = false) {
+    if (isSvgBoardMode()) {
+      renderSvgBoard(animateShuffle);
+    } else {
+      renderHtmlGridBoard(animateShuffle);
+    }
+  }
+
+  function getAriaColorPrefix(color) {
+    if (color === 'red') {
+      return state.style === 'mono' ? '검정 ' : '빨강 ';
+    }
+    if (color === 'blue') {
+      return state.style === 'mono' ? '흰색 ' : '파랑 ';
+    }
+    return '';
+  }
+
   function updateHud() {
     const total = state.sequence.length;
     progressValueEl.textContent = `${state.stepIndex} / ${total}`;
@@ -308,7 +935,7 @@
 
     if (state.stepIndex >= total) {
       targetGemEl.textContent = '완료';
-      targetGemEl.dataset.gem = 'emerald';
+      targetGemEl.dataset.gem = state.style === 'mono' ? 'mono-dark' : 'emerald';
       targetColorLabelEl.hidden = true;
       return;
     }
@@ -319,7 +946,11 @@
 
     if (state.mode === 'alternating') {
       targetColorLabelEl.hidden = false;
-      targetColorLabelEl.textContent = nextTarget.color === 'red' ? '빨강' : '파랑';
+      if (state.style === 'mono') {
+        targetColorLabelEl.textContent = nextTarget.color === 'red' ? '검정' : '흰색';
+      } else {
+        targetColorLabelEl.textContent = nextTarget.color === 'red' ? '빨강' : '파랑';
+      }
     } else {
       targetColorLabelEl.hidden = true;
     }
@@ -362,7 +993,7 @@
 
     resultRecordBadgeEl.hidden = !isNewRecord;
     const traceTag = state.hideTrace ? ' · 흔적 숨김' : '';
-    resultSummaryEl.textContent = `${MODE_LABELS[state.mode]} · ${state.size}×${state.size} (${total}조각)${traceTag}`;
+    resultSummaryEl.textContent = `${MODE_LABELS[state.mode]} · ${OUTLINE_LABELS[state.outline]} · ${STYLE_LABELS[state.style]} · ${state.size}×${state.size}${traceTag}`;
     resultTimeEl.textContent = formatTime(state.elapsedMs);
     resultMistakesEl.textContent = `${state.mistakes}회`;
     resultAccuracyEl.textContent = `${accuracy}%`;
@@ -389,23 +1020,20 @@
     renderBoard(true);
   }
 
-  function triggerTileFeedback(tileEl, className, durationMs) {
-    tileEl.classList.remove(className);
-    // Force reflow so rapid repeated clicks retrigger animation
-    void tileEl.offsetWidth;
-    tileEl.classList.add(className);
+  function triggerTileFeedback(el, className, durationMs) {
+    el.classList.remove(className);
+    void el.getBoundingClientRect();
+    el.classList.add(className);
     window.setTimeout(() => {
-      tileEl.classList.remove(className);
+      el.classList.remove(className);
     }, durationMs);
   }
 
-  // Tile Interaction
-  function handleBoardClick(event) {
-    const tileEl = event.target instanceof Element ? event.target.closest('.gem-tile') : null;
-    if (!tileEl) return;
+  // Tile / SVG Piece Interaction
+  function activatePiece(pieceEl) {
     if (state.status === 'finished') return;
 
-    const index = Number(tileEl.dataset.index);
+    const index = Number(pieceEl.dataset.index);
     const tile = state.tiles[index];
     if (!tile) return;
     if (!state.hideTrace && tile.cleared) return;
@@ -429,9 +1057,9 @@
       playHitSound(state.stepIndex / total);
 
       if (state.hideTrace) {
-        triggerTileFeedback(tileEl, 'is-flash-hit', 190);
+        triggerTileFeedback(pieceEl, 'is-flash-hit', 190);
       } else {
-        tileEl.classList.add('is-cleared');
+        pieceEl.classList.add('is-cleared');
       }
 
       if (state.stepIndex >= total) {
@@ -450,7 +1078,27 @@
         mistakesValueEl.textContent = String(state.mistakes);
       }
       playWrongSound();
-      triggerTileFeedback(tileEl, 'is-wrong', 260);
+      triggerTileFeedback(pieceEl, 'is-wrong', 260);
+    }
+  }
+
+  function handleBoardClick(event) {
+    const pieceEl =
+      event.target instanceof Element
+        ? event.target.closest('.gem-tile, .svg-piece')
+        : null;
+    if (pieceEl) {
+      activatePiece(pieceEl);
+    }
+  }
+
+  function handleBoardKeyDown(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const svgPiece =
+      event.target instanceof Element ? event.target.closest('.svg-piece') : null;
+    if (svgPiece) {
+      event.preventDefault();
+      activatePiece(svgPiece);
     }
   }
 
@@ -460,6 +1108,28 @@
     state.mode = newMode;
     modeGroupEl.querySelectorAll('.seg-btn').forEach((btn) => {
       const active = btn.dataset.mode === newMode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    startNewGame();
+  }
+
+  function setOutline(newOutline) {
+    if (!OUTLINE_LABELS[newOutline] || state.outline === newOutline) return;
+    state.outline = newOutline;
+    outlineGroupEl.querySelectorAll('.seg-btn').forEach((btn) => {
+      const active = btn.dataset.outline === newOutline;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    startNewGame();
+  }
+
+  function setStyle(newStyle) {
+    if (!STYLE_LABELS[newStyle] || state.style === newStyle) return;
+    state.style = newStyle;
+    styleGroupEl.querySelectorAll('.style-btn').forEach((btn) => {
+      const active = btn.dataset.style === newStyle;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
@@ -481,19 +1151,26 @@
   }
 
   boardEl.addEventListener('click', handleBoardClick);
+  boardEl.addEventListener('keydown', handleBoardKeyDown);
 
   modeGroupEl.addEventListener('click', (event) => {
     const btn = event.target instanceof Element ? event.target.closest('.seg-btn') : null;
-    if (btn && btn.dataset.mode) {
-      setMode(btn.dataset.mode);
-    }
+    if (btn && btn.dataset.mode) setMode(btn.dataset.mode);
+  });
+
+  outlineGroupEl.addEventListener('click', (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('.seg-btn') : null;
+    if (btn && btn.dataset.outline) setOutline(btn.dataset.outline);
+  });
+
+  styleGroupEl.addEventListener('click', (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('.style-btn') : null;
+    if (btn && btn.dataset.style) setStyle(btn.dataset.style);
   });
 
   sizeGroupEl.addEventListener('click', (event) => {
     const btn = event.target instanceof Element ? event.target.closest('.size-btn') : null;
-    if (btn && btn.dataset.size) {
-      setSize(btn.dataset.size);
-    }
+    if (btn && btn.dataset.size) setSize(btn.dataset.size);
   });
 
   soundToggleEl.addEventListener('click', () => {
