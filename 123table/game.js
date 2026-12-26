@@ -2,6 +2,7 @@
   'use strict';
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const PENALTY_PER_MISTAKE_MS = 1000;
   const GEM_PALETTE = ['ruby', 'sapphire', 'emerald', 'amethyst', 'amber', 'cyan', 'rose'];
 
   const GEM_DEFS = {
@@ -70,12 +71,14 @@
   const timerValueEl = document.getElementById('timer-value');
   const progressValueEl = document.getElementById('progress-value');
   const mistakesValueEl = document.getElementById('mistakes-value');
+  const penaltyPopEl = document.getElementById('penalty-pop');
   const bestValueEl = document.getElementById('best-value');
 
   const resultOverlayEl = document.getElementById('result-overlay');
   const resultRecordBadgeEl = document.getElementById('result-record-badge');
   const resultSummaryEl = document.getElementById('result-summary');
   const resultTimeEl = document.getElementById('result-time');
+  const resultRawTimeEl = document.getElementById('result-raw-time');
   const resultMistakesEl = document.getElementById('result-mistakes');
   const resultAccuracyEl = document.getElementById('result-accuracy');
   const resultAvgEl = document.getElementById('result-avg');
@@ -579,10 +582,17 @@
     state.sequence = sequence;
 
     if (isSvgBoardMode()) {
-      state.shapes =
+      const rawShapes =
         state.style === 'orbs'
           ? generateRandomOrbs(total, state.outline)
           : generateRandomVoronoi(total, state.outline);
+      state.shapes = rawShapes.map((shape) => {
+        if (shape.kind === 'orb') {
+          return { ...shape, cx: shape.x, cy: shape.y };
+        }
+        const c = polygonCentroid(shape.poly);
+        return { ...shape, cx: c.x, cy: c.y };
+      });
     } else {
       state.shapes = [];
     }
@@ -675,6 +685,7 @@
         btn.classList.add('is-shuffled');
       }
       btn.dataset.index = String(index);
+      btn.dataset.tileId = tile.id;
       btn.dataset.gem = tile.gem;
       btn.setAttribute('role', 'gridcell');
 
@@ -701,6 +712,140 @@
     if (state.size === 8) return 12.5;
     if (state.size === 9) return 11.2;
     return 10.2;
+  }
+
+  function buildSvgPieceContent(g, tile, shape, baseFont) {
+    const gemDef = GEM_DEFS[tile.gem] || GEM_DEFS.ruby;
+    let cx = shape.cx;
+    let cy = shape.cy;
+    let fontSize = baseFont;
+    const nodes = [];
+
+    if (shape.kind === 'orb') {
+      cx = shape.x;
+      cy = shape.y;
+      fontSize = Math.max(9.5, Math.min(baseFont * 1.05, shape.r * 0.92));
+
+      nodes.push(
+        createSvgEl('circle', {
+          cx: cx.toFixed(1),
+          cy: (cy + 2.5).toFixed(1),
+          r: shape.r.toFixed(1),
+          fill: gemDef.edge,
+        }),
+      );
+      nodes.push(
+        createSvgEl('circle', {
+          cx: cx.toFixed(1),
+          cy: cy.toFixed(1),
+          r: shape.r.toFixed(1),
+          fill: `url(#orb-${tile.gem})`,
+          stroke: 'rgba(255, 255, 255, 0.45)',
+          'stroke-width': 1.2,
+        }),
+      );
+      nodes.push(
+        createSvgEl('ellipse', {
+          cx: (cx - shape.r * 0.22).toFixed(1),
+          cy: (cy - shape.r * 0.34).toFixed(1),
+          rx: (shape.r * 0.42).toFixed(1),
+          ry: (shape.r * 0.22).toFixed(1),
+          fill: 'rgba(255, 255, 255, 0.46)',
+          'pointer-events': 'none',
+        }),
+      );
+    } else {
+      const poly = shape.poly;
+      const insetPx = state.size >= 8 ? 1.4 : 2.1;
+
+      if (state.style === 'pebble') {
+        const pebble = scalePolygon(poly, state.size >= 8 ? 0.91 : 0.88);
+        const shadow = pebble.map((p) => ({ x: p.x, y: p.y + 3 }));
+        const shine = scalePolygon(pebble, 0.72).map((p) => ({ x: p.x, y: p.y - 2 }));
+        const c = polygonCentroid(pebble);
+        cx = c.x;
+        cy = c.y;
+
+        nodes.push(
+          createSvgEl('path', {
+            d: polyToRoundedPath(shadow, 0.36),
+            fill: gemDef.edge,
+            'pointer-events': 'none',
+          }),
+        );
+        nodes.push(
+          createSvgEl('path', {
+            d: polyToRoundedPath(pebble, 0.36),
+            fill: `url(#grad-${tile.gem})`,
+            stroke: 'rgba(255, 255, 255, 0.45)',
+            'stroke-width': 1.2,
+          }),
+        );
+        nodes.push(
+          createSvgEl('path', {
+            d: polyToRoundedPath(shine, 0.36),
+            fill: 'url(#svg-gloss)',
+            'pointer-events': 'none',
+          }),
+        );
+      } else {
+        const inset = insetPolygon(poly, insetPx);
+        const c = polygonCentroid(inset);
+        cx = c.x;
+        cy = c.y;
+
+        nodes.push(
+          createSvgEl('polygon', {
+            points: polyToPointsAttr(inset),
+            fill: `url(#grad-${tile.gem})`,
+            stroke:
+              tile.gem === 'mono-light'
+                ? '#94a3b8'
+                : 'rgba(255, 255, 255, 0.5)',
+            'stroke-width': state.size >= 8 ? 1 : 1.35,
+            'stroke-linejoin': state.style === 'crystal' ? 'miter' : 'round',
+          }),
+        );
+
+        if (state.style === 'crystal' && inset.length >= 3) {
+          const facet = [inset[0], inset[1], inset[Math.floor(inset.length / 2)]];
+          nodes.push(
+            createSvgEl('polygon', {
+              points: polyToPointsAttr(facet),
+              fill: 'rgba(255, 255, 255, 0.22)',
+              'pointer-events': 'none',
+            }),
+          );
+        } else if (state.style !== 'mono') {
+          const innerShine = scalePolygon(inset, 0.8);
+          nodes.push(
+            createSvgEl('polygon', {
+              points: polyToPointsAttr(innerShine),
+              fill: 'url(#svg-gloss)',
+              'pointer-events': 'none',
+            }),
+          );
+        }
+      }
+    }
+
+    const labelClass =
+      tile.gem === 'mono-light'
+        ? 'svg-piece-label is-mono-light'
+        : tile.gem === 'mono-dark'
+          ? 'svg-piece-label is-mono-dark'
+          : 'svg-piece-label';
+
+    const textEl = createSvgEl('text', {
+      x: cx.toFixed(1),
+      y: cy.toFixed(1),
+      class: labelClass,
+      'font-size': fontSize.toFixed(1),
+    });
+    textEl.textContent = String(tile.value);
+    nodes.push(textEl);
+
+    g.replaceChildren(...nodes);
   }
 
   function renderSvgBoard(animateShuffle) {
@@ -757,6 +902,7 @@
         tabindex: '0',
         role: 'gridcell',
         'data-index': index,
+        'data-tile-id': tile.id,
         'aria-label': `${getAriaColorPrefix(tile.color)}${tile.value}`,
       });
 
@@ -767,139 +913,7 @@
         g.classList.add('is-shuffled');
       }
 
-      const gemDef = GEM_DEFS[tile.gem] || GEM_DEFS.ruby;
-      let cx = 200;
-      let cy = 200;
-      let fontSize = baseFont;
-
-      if (shape.kind === 'orb') {
-        cx = shape.x;
-        cy = shape.y;
-        fontSize = Math.max(9.5, Math.min(baseFont * 1.05, shape.r * 0.92));
-
-        // Recessed socket shadow
-        g.appendChild(
-          createSvgEl('circle', {
-            cx: cx.toFixed(1),
-            cy: (cy + 2.5).toFixed(1),
-            r: shape.r.toFixed(1),
-            fill: gemDef.edge,
-          }),
-        );
-        // 3D Glass Orb
-        g.appendChild(
-          createSvgEl('circle', {
-            cx: cx.toFixed(1),
-            cy: cy.toFixed(1),
-            r: shape.r.toFixed(1),
-            fill: `url(#orb-${tile.gem})`,
-            stroke: 'rgba(255, 255, 255, 0.45)',
-            'stroke-width': 1.2,
-          }),
-        );
-        // Specular highlight
-        g.appendChild(
-          createSvgEl('ellipse', {
-            cx: (cx - shape.r * 0.22).toFixed(1),
-            cy: (cy - shape.r * 0.34).toFixed(1),
-            rx: (shape.r * 0.42).toFixed(1),
-            ry: (shape.r * 0.22).toFixed(1),
-            fill: 'rgba(255, 255, 255, 0.46)',
-            'pointer-events': 'none',
-          }),
-        );
-      } else {
-        const poly = shape.poly;
-        const insetPx = state.size >= 8 ? 1.4 : 2.1;
-
-        if (state.style === 'pebble') {
-          const pebble = scalePolygon(poly, state.size >= 8 ? 0.91 : 0.88);
-          const shadow = pebble.map((p) => ({ x: p.x, y: p.y + 3 }));
-          const shine = scalePolygon(pebble, 0.72).map((p) => ({ x: p.x, y: p.y - 2 }));
-          const c = polygonCentroid(pebble);
-          cx = c.x;
-          cy = c.y;
-
-          g.appendChild(
-            createSvgEl('path', {
-              d: polyToRoundedPath(shadow, 0.36),
-              fill: gemDef.edge,
-              'pointer-events': 'none',
-            }),
-          );
-          g.appendChild(
-            createSvgEl('path', {
-              d: polyToRoundedPath(pebble, 0.36),
-              fill: `url(#grad-${tile.gem})`,
-              stroke: 'rgba(255, 255, 255, 0.45)',
-              'stroke-width': 1.2,
-            }),
-          );
-          g.appendChild(
-            createSvgEl('path', {
-              d: polyToRoundedPath(shine, 0.36),
-              fill: 'url(#svg-gloss)',
-              'pointer-events': 'none',
-            }),
-          );
-        } else {
-          // crystal, gem-grid (circle), or mono (circle)
-          const inset = insetPolygon(poly, insetPx);
-          const c = polygonCentroid(inset);
-          cx = c.x;
-          cy = c.y;
-
-          g.appendChild(
-            createSvgEl('polygon', {
-              points: polyToPointsAttr(inset),
-              fill: `url(#grad-${tile.gem})`,
-              stroke:
-                tile.gem === 'mono-light'
-                  ? '#94a3b8'
-                  : 'rgba(255, 255, 255, 0.5)',
-              'stroke-width': state.size >= 8 ? 1 : 1.35,
-              'stroke-linejoin': state.style === 'crystal' ? 'miter' : 'round',
-            }),
-          );
-
-          if (state.style === 'crystal' && inset.length >= 3) {
-            const facet = [inset[0], inset[1], inset[Math.floor(inset.length / 2)]];
-            g.appendChild(
-              createSvgEl('polygon', {
-                points: polyToPointsAttr(facet),
-                fill: 'rgba(255, 255, 255, 0.22)',
-                'pointer-events': 'none',
-              }),
-            );
-          } else if (state.style !== 'mono') {
-            const innerShine = scalePolygon(inset, 0.8);
-            g.appendChild(
-              createSvgEl('polygon', {
-                points: polyToPointsAttr(innerShine),
-                fill: 'url(#svg-gloss)',
-                'pointer-events': 'none',
-              }),
-            );
-          }
-        }
-      }
-
-      const labelClass =
-        tile.gem === 'mono-light'
-          ? 'svg-piece-label is-mono-light'
-          : tile.gem === 'mono-dark'
-            ? 'svg-piece-label is-mono-dark'
-            : 'svg-piece-label';
-
-      const textEl = createSvgEl('text', {
-        x: cx.toFixed(1),
-        y: cy.toFixed(1),
-        class: labelClass,
-        'font-size': fontSize.toFixed(1),
-      });
-      textEl.textContent = String(tile.value);
-      g.appendChild(textEl);
-
+      buildSvgPieceContent(g, tile, shape, baseFont);
       svg.appendChild(g);
     });
 
@@ -924,10 +938,15 @@
     return '';
   }
 
+  function updateMistakesDisplay() {
+    mistakesValueEl.textContent =
+      state.mistakes > 0 ? `${state.mistakes} (+${state.mistakes}s)` : '0';
+  }
+
   function updateHud() {
     const total = state.sequence.length;
     progressValueEl.textContent = `${state.stepIndex} / ${total}`;
-    mistakesValueEl.textContent = String(state.mistakes);
+    updateMistakesDisplay();
     tileCountBadgeEl.textContent = `${total}조각`;
 
     const bestMs = loadBestRecord();
@@ -978,10 +997,12 @@
     timerValueEl.textContent = formatTime(state.elapsedMs);
 
     const total = state.sequence.length;
+    const penaltyMs = state.mistakes * PENALTY_PER_MISTAKE_MS;
+    const finalScoreMs = state.elapsedMs + penaltyMs;
     const prevBest = loadBestRecord();
-    const isNewRecord = prevBest === null || state.elapsedMs < prevBest;
+    const isNewRecord = prevBest === null || finalScoreMs < prevBest;
     if (isNewRecord) {
-      saveBestRecord(state.elapsedMs);
+      saveBestRecord(finalScoreMs);
     }
 
     playVictorySound();
@@ -994,8 +1015,10 @@
     resultRecordBadgeEl.hidden = !isNewRecord;
     const traceTag = state.hideTrace ? ' · 흔적 숨김' : '';
     resultSummaryEl.textContent = `${MODE_LABELS[state.mode]} · ${OUTLINE_LABELS[state.outline]} · ${STYLE_LABELS[state.style]} · ${state.size}×${state.size}${traceTag}`;
-    resultTimeEl.textContent = formatTime(state.elapsedMs);
-    resultMistakesEl.textContent = `${state.mistakes}회`;
+    resultTimeEl.textContent = formatTime(finalScoreMs);
+    resultRawTimeEl.textContent = formatTime(state.elapsedMs);
+    resultMistakesEl.textContent =
+      state.mistakes > 0 ? `${state.mistakes}회 (+${state.mistakes}.00s)` : '0회 (무실수!)';
     resultAccuracyEl.textContent = `${accuracy}%`;
     resultAvgEl.textContent = `${avgSec.toFixed(2)}s`;
 
@@ -1003,7 +1026,7 @@
     resultOverlayEl.hidden = false;
   }
 
-  function reshuffleRemainingTiles() {
+  function shuffleTilesOrder() {
     if (state.hideTrace) {
       shuffleArray(state.tiles);
     } else {
@@ -1017,7 +1040,111 @@
         }
       }
     }
-    renderBoard(true);
+  }
+
+  function reshuffleRemainingTiles() {
+    if (!isSvgBoardMode()) {
+      // HTML Grid: Smooth FLIP sliding on existing DOM nodes (zero flicker)
+      const firstRects = new Map();
+      const nodeByTileId = new Map();
+      boardEl.querySelectorAll('.gem-tile').forEach((btn) => {
+        const id = btn.dataset.tileId;
+        if (id) {
+          firstRects.set(id, btn.getBoundingClientRect());
+          nodeByTileId.set(id, btn);
+        }
+      });
+
+      shuffleTilesOrder();
+
+      state.tiles.forEach((tile, index) => {
+        const btn = nodeByTileId.get(tile.id);
+        if (!btn) return;
+        btn.dataset.index = String(index);
+        btn.classList.toggle('is-cleared', tile.cleared && !state.hideTrace);
+        boardEl.appendChild(btn);
+      });
+
+      state.tiles.forEach((tile) => {
+        const btn = nodeByTileId.get(tile.id);
+        const first = firstRects.get(tile.id);
+        if (!btn || !first) return;
+        const last = btn.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          btn.animate(
+            [
+              { transform: `translate(${dx}px, ${dy}px)` },
+              { transform: 'translate(0px, 0px)' },
+            ],
+            { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          );
+        }
+      });
+      return;
+    }
+
+    // SVG Mode: Update existing <g> slots in place (zero outer SVG flicker)
+    const oldCenterByTileId = new Map();
+    state.tiles.forEach((tile, index) => {
+      const shape = state.shapes[index];
+      if (shape) {
+        oldCenterByTileId.set(tile.id, { x: shape.cx, y: shape.cy });
+      }
+    });
+
+    shuffleTilesOrder();
+
+    const pieces = boardEl.querySelectorAll('.svg-piece');
+    if (pieces.length !== state.tiles.length) {
+      renderSvgBoard(true);
+      return;
+    }
+
+    const baseFont = getSvgFontSize();
+    const isOrbs = state.style === 'orbs';
+
+    state.tiles.forEach((tile, index) => {
+      const g = pieces[index];
+      const shape = state.shapes[index];
+      if (!g || !shape) return;
+
+      g.setAttribute('data-index', String(index));
+      g.setAttribute('data-tile-id', tile.id);
+      g.setAttribute('aria-label', `${getAriaColorPrefix(tile.color)}${tile.value}`);
+      g.classList.toggle('is-cleared', tile.cleared && !state.hideTrace);
+
+      buildSvgPieceContent(g, tile, shape, baseFont);
+
+      const prev = oldCenterByTileId.get(tile.id);
+      if (!prev) return;
+      const dx = prev.x - shape.cx;
+      const dy = prev.y - shape.cy;
+      if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) return;
+
+      if (isOrbs) {
+        g.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px)` },
+            { transform: 'translate(0px, 0px)' },
+          ],
+          { duration: 230, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      } else {
+        // Method A for irregular polygons: animate the number flying to its new cell
+        const label = g.querySelector('.svg-piece-label');
+        if (label) {
+          label.animate(
+            [
+              { transform: `translate(${dx}px, ${dy}px) scale(1.18)`, opacity: 0.85 },
+              { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+            ],
+            { duration: 230, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          );
+        }
+      }
+    });
   }
 
   function triggerTileFeedback(el, className, durationMs) {
@@ -1075,7 +1202,10 @@
     } else {
       if (state.status === 'playing') {
         state.mistakes += 1;
-        mistakesValueEl.textContent = String(state.mistakes);
+        updateMistakesDisplay();
+        if (penaltyPopEl) {
+          triggerTileFeedback(penaltyPopEl, 'is-popping', 650);
+        }
       }
       playWrongSound();
       triggerTileFeedback(pieceEl, 'is-wrong', 260);

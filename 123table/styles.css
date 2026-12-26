@@ -833,6 +833,36 @@ button:focus-visible,
   animation: gem-shuffle-pop 180ms ease-out;
 }
 
+.hud-card--mistakes {
+  position: relative;
+}
+
+.penalty-pop {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #ff4d6d;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.penalty-pop.is-popping {
+  animation: penalty-float 650ms ease-out forwards;
+}
+
+@keyframes penalty-float {
+  0% {
+    opacity: 1;
+    transform: translateY(4px) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.08);
+  }
+}
+
 .svg-piece-label {
   font-weight: 900;
   fill: #ffffff;
@@ -845,6 +875,8 @@ button:focus-visible,
   stroke: rgba(6, 10, 22, 0.78);
   stroke-width: 3px;
   stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .svg-piece-label.is-mono-light {
@@ -908,9 +940,17 @@ button:focus-visible,
 }
 
 .result-mode-summary {
-  margin: 6px 0 14px;
+  margin: 6px 0 10px;
   font-size: 0.88rem;
   color: var(--text-muted);
+}
+
+.result-score-label {
+  margin: 0 0 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #bae6fd;
+  letter-spacing: 0.04em;
 }
 
 .result-time-hero {
@@ -927,7 +967,7 @@ button:focus-visible,
 .result-stats {
   margin: 0 0 20px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 

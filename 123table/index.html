@@ -235,9 +235,10 @@
           <span class="hud-value tabular" id="progress-value">0 / 25</span>
         </div>
 
-        <div class="hud-card">
+        <div class="hud-card hud-card--mistakes">
           <span class="hud-label">실수</span>
           <span class="hud-value tabular" id="mistakes-value">0</span>
+          <span class="penalty-pop" id="penalty-pop" aria-hidden="true">+1.0s</span>
         </div>
 
         <div class="hud-card">
@@ -268,11 +269,16 @@
             <h2 id="result-title">클리어!</h2>
             <p class="result-mode-summary" id="result-summary">오름차순 · 5×5 (25조각)</p>
 
+            <p class="result-score-label">최종 기록 (시간 + 실수 페널티)</p>
             <div class="result-time-hero tabular" id="result-time">00.00s</div>
 
             <dl class="result-stats">
               <div class="stat-item">
-                <dt>실수</dt>
+                <dt>순수 시간</dt>
+                <dd id="result-raw-time" class="tabular">00.00s</dd>
+              </div>
+              <div class="stat-item">
+                <dt>실수 페널티</dt>
                 <dd id="result-mistakes" class="tabular">0회</dd>
               </div>
               <div class="stat-item">
