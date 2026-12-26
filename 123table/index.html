@@ -32,6 +32,14 @@
         <div class="header-actions">
           <button
             type="button"
+            id="ranking-btn"
+            class="action-btn action-btn--gold"
+            title="현재 설정의 TOP 50 랭킹 보기"
+          >
+            랭킹
+          </button>
+          <button
+            type="button"
             id="sound-toggle"
             class="action-btn is-active"
             aria-pressed="true"
@@ -291,6 +299,23 @@
               </div>
             </dl>
 
+            <form id="rank-submit-form" class="rank-submit-form">
+              <div class="rank-input-row">
+                <input
+                  type="text"
+                  id="rank-nickname"
+                  maxlength="16"
+                  placeholder="닉네임 입력 (최대 16자)"
+                  autocomplete="nickname"
+                  aria-label="랭킹 등록 닉네임"
+                />
+                <button type="submit" id="rank-submit-btn" class="action-btn action-btn--gold">
+                  랭킹 등록
+                </button>
+              </div>
+              <p id="rank-submit-status" class="rank-submit-status" aria-live="polite"></p>
+            </form>
+
             <div class="result-actions">
               <button type="button" id="play-again-btn" class="action-btn action-btn--primary">
                 다시 플레이
@@ -298,9 +323,66 @@
               <button type="button" id="next-size-btn" class="action-btn">
                 다음 크기 도전
               </button>
+              <button type="button" id="open-ranking-from-result-btn" class="action-btn action-btn--gold">
+                랭킹 보기
+              </button>
               <button type="button" id="close-result-btn" class="action-btn">
                 닫기
               </button>
+            </div>
+          </div>
+        </div>
+
+        <div
+          id="ranking-overlay"
+          class="result-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ranking-title"
+          hidden
+        >
+          <div class="ranking-card">
+            <div class="ranking-header">
+              <div>
+                <h2 id="ranking-title">TOP 50 랭킹</h2>
+                <p id="ranking-category-label" class="ranking-category-label">
+                  오름차순 · 정사각 · 5×5
+                </p>
+              </div>
+              <div class="ranking-header-actions">
+                <button type="button" id="refresh-ranking-btn" class="action-btn" title="새로고침">
+                  새로고침
+                </button>
+                <button type="button" id="close-ranking-btn" class="action-btn" title="닫기">
+                  닫기
+                </button>
+              </div>
+            </div>
+
+            <div class="ranking-filter-bar" id="ranking-style-filter" role="group" aria-label="스타일 필터">
+              <button type="button" class="filter-chip is-active" data-style="all" aria-pressed="true">전체</button>
+              <button type="button" class="filter-chip" data-style="gem-grid" aria-pressed="false">클래식 젬</button>
+              <button type="button" class="filter-chip" data-style="crystal" aria-pressed="false">컷 크리스탈</button>
+              <button type="button" class="filter-chip" data-style="pebble" aria-pressed="false">조약돌 젤리</button>
+              <button type="button" class="filter-chip" data-style="orbs" aria-pressed="false">유리 구슬</button>
+              <button type="button" class="filter-chip" data-style="mono" aria-pressed="false">흑백</button>
+            </div>
+
+            <div class="ranking-table-wrap">
+              <table class="ranking-table">
+                <thead>
+                  <tr>
+                    <th>순위</th>
+                    <th>닉네임</th>
+                    <th>최종 기록</th>
+                    <th>순수 / 실수</th>
+                    <th>스타일</th>
+                    <th>날짜</th>
+                  </tr>
+                </thead>
+                <tbody id="ranking-tbody"></tbody>
+              </table>
+              <p id="ranking-status" class="ranking-status">불러오는 중...</p>
             </div>
           </div>
         </div>

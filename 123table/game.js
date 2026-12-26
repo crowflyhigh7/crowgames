@@ -84,7 +84,26 @@
   const resultAvgEl = document.getElementById('result-avg');
   const playAgainBtnEl = document.getElementById('play-again-btn');
   const nextSizeBtnEl = document.getElementById('next-size-btn');
+  const openRankingFromResultBtnEl = document.getElementById('open-ranking-from-result-btn');
   const closeResultBtnEl = document.getElementById('close-result-btn');
+
+  const rankingBtnEl = document.getElementById('ranking-btn');
+  const rankSubmitFormEl = document.getElementById('rank-submit-form');
+  const rankNicknameInputEl = document.getElementById('rank-nickname');
+  const rankSubmitBtnEl = document.getElementById('rank-submit-btn');
+  const rankSubmitStatusEl = document.getElementById('rank-submit-status');
+
+  const rankingOverlayEl = document.getElementById('ranking-overlay');
+  const rankingCategoryLabelEl = document.getElementById('ranking-category-label');
+  const rankingStyleFilterEl = document.getElementById('ranking-style-filter');
+  const refreshRankingBtnEl = document.getElementById('refresh-ranking-btn');
+  const closeRankingBtnEl = document.getElementById('close-ranking-btn');
+  const rankingTbodyEl = document.getElementById('ranking-tbody');
+  const rankingStatusEl = document.getElementById('ranking-status');
+
+  let lastRun = null;
+  let lastSubmittedId = null;
+  let rankingStyleFilter = 'all';
 
   // Web Audio API Synthesizer
   let audioCtx = null;
@@ -1023,6 +1042,36 @@
     resultAvgEl.textContent = `${avgSec.toFixed(2)}s`;
 
     nextSizeBtnEl.hidden = state.size >= 10;
+
+    lastRun = {
+      rawMs: Math.round(state.elapsedMs),
+      finalMs: Math.round(finalScoreMs),
+      mistakes: state.mistakes,
+      mode: state.mode,
+      outline: state.outline,
+      style: state.style,
+      size: state.size,
+      hideTrace: state.hideTrace ? 1 : 0,
+      submitted: false,
+    };
+    lastSubmittedId = null;
+    if (rankSubmitBtnEl) {
+      rankSubmitBtnEl.disabled = false;
+      rankSubmitBtnEl.textContent = '랭킹 등록';
+    }
+    if (rankSubmitStatusEl) {
+      rankSubmitStatusEl.textContent = '';
+      rankSubmitStatusEl.className = 'rank-submit-status';
+    }
+    try {
+      const savedNick = localStorage.getItem('123table_nickname');
+      if (savedNick && rankNicknameInputEl && !rankNicknameInputEl.value) {
+        rankNicknameInputEl.value = savedNick;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
     resultOverlayEl.hidden = false;
   }
 
@@ -1333,6 +1382,218 @@
     resultOverlayEl.hidden = true;
   });
 
+  // =========================================================================
+  // Online Ranking (Cloudflare Pages Functions + D1)
+  // =========================================================================
+  function formatRankDate(isoStr) {
+    if (!isoStr) return '-';
+    const normalized = isoStr.includes('T') ? isoStr : `${isoStr.replace(' ', 'T')}Z`;
+    const d = new Date(normalized);
+    if (Number.isNaN(d.getTime())) return isoStr.slice(0, 10);
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${mm}.${dd}`;
+  }
+
+  function updateRankingCategoryLabel() {
+    if (!rankingCategoryLabelEl) return;
+    const traceTag = state.hideTrace ? ' · 흔적 숨김' : '';
+    rankingCategoryLabelEl.textContent = `${MODE_LABELS[state.mode]} · ${OUTLINE_LABELS[state.outline]} · ${state.size}×${state.size}${traceTag}`;
+  }
+
+  async function fetchRankings() {
+    if (!rankingTbodyEl || !rankingStatusEl) return;
+    updateRankingCategoryLabel();
+    rankingTbodyEl.replaceChildren();
+    rankingStatusEl.textContent = '랭킹을 불러오는 중...';
+    rankingStatusEl.hidden = false;
+
+    const params = new URLSearchParams({
+      mode: state.mode,
+      outline: state.outline,
+      size: String(state.size),
+      hideTrace: state.hideTrace ? '1' : '0',
+      style: rankingStyleFilter,
+      limit: '50',
+    });
+
+    try {
+      const res = await fetch(`/api/123table/rankings?${params.toString()}`, {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || '랭킹을 불러오지 못했습니다.');
+      }
+
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      if (entries.length === 0) {
+        rankingStatusEl.textContent = '아직 등록된 기록이 없습니다. 첫 번째 기록의 주인공이 되어보세요!';
+        rankingStatusEl.hidden = false;
+        return;
+      }
+
+      rankingStatusEl.hidden = true;
+      const fragment = document.createDocumentFragment();
+
+      entries.forEach((entry, idx) => {
+        const rankNum = idx + 1;
+        const tr = document.createElement('tr');
+        if (lastSubmittedId && Number(entry.id) === Number(lastSubmittedId)) {
+          tr.classList.add('is-mine');
+        }
+
+        // Rank cell
+        const tdRank = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = rankNum <= 3 ? `rank-pos rank-${rankNum}` : 'rank-pos';
+        badge.textContent = String(rankNum);
+        tdRank.appendChild(badge);
+        tr.appendChild(tdRank);
+
+        // Nickname cell (safe textContent)
+        const tdNick = document.createElement('td');
+        tdNick.textContent = entry.nickname || '익명';
+        if (Number(entry.mistakes) === 0) {
+          const perf = document.createElement('span');
+          perf.className = 'rank-perfect';
+          perf.textContent = 'PERFECT';
+          tdNick.appendChild(perf);
+        }
+        tr.appendChild(tdNick);
+
+        // Final score cell
+        const tdFinal = document.createElement('td');
+        tdFinal.className = 'tabular';
+        tdFinal.style.fontWeight = '800';
+        tdFinal.textContent = formatTime(Number(entry.final_ms));
+        tr.appendChild(tdFinal);
+
+        // Raw time / mistakes cell
+        const tdDetail = document.createElement('td');
+        tdDetail.className = 'tabular';
+        tdDetail.textContent = `${formatTime(Number(entry.raw_ms))} / ${Number(entry.mistakes)}실수`;
+        tr.appendChild(tdDetail);
+
+        // Style cell
+        const tdStyle = document.createElement('td');
+        const stylePill = document.createElement('span');
+        stylePill.className = 'rank-style-pill';
+        stylePill.textContent = STYLE_LABELS[entry.style] || entry.style;
+        tdStyle.appendChild(stylePill);
+        tr.appendChild(tdStyle);
+
+        // Date cell
+        const tdDate = document.createElement('td');
+        tdDate.className = 'tabular';
+        tdDate.textContent = formatRankDate(entry.created_at);
+        tr.appendChild(tdDate);
+
+        fragment.appendChild(tr);
+      });
+
+      rankingTbodyEl.replaceChildren(fragment);
+    } catch (err) {
+      rankingStatusEl.textContent = err instanceof Error ? err.message : '랭킹 조회 중 오류가 발생했습니다.';
+      rankingStatusEl.hidden = false;
+    }
+  }
+
+  function openRankingModal() {
+    if (!rankingOverlayEl) return;
+    rankingOverlayEl.hidden = false;
+    fetchRankings();
+  }
+
+  if (rankSubmitFormEl) {
+    rankSubmitFormEl.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!lastRun || lastRun.submitted) return;
+
+      const nickname = (rankNicknameInputEl?.value || '').trim();
+      if (!nickname) {
+        if (rankSubmitStatusEl) {
+          rankSubmitStatusEl.textContent = '닉네임을 입력해 주세요.';
+          rankSubmitStatusEl.className = 'rank-submit-status is-error';
+        }
+        rankNicknameInputEl?.focus();
+        return;
+      }
+
+      try {
+        localStorage.setItem('123table_nickname', nickname);
+      } catch {
+        // Ignore storage errors
+      }
+
+      rankSubmitBtnEl.disabled = true;
+      rankSubmitBtnEl.textContent = '등록 중...';
+      if (rankSubmitStatusEl) {
+        rankSubmitStatusEl.textContent = '';
+        rankSubmitStatusEl.className = 'rank-submit-status';
+      }
+
+      try {
+        const res = await fetch('/api/123table/rankings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nickname,
+            mode: lastRun.mode,
+            outline: lastRun.outline,
+            size: lastRun.size,
+            hideTrace: lastRun.hideTrace,
+            style: lastRun.style,
+            rawMs: lastRun.rawMs,
+            mistakes: lastRun.mistakes,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || '랭킹 등록에 실패했습니다.');
+        }
+
+        lastRun.submitted = true;
+        lastSubmittedId = data.id;
+        rankSubmitBtnEl.textContent = '등록 완료';
+        if (rankSubmitStatusEl) {
+          rankSubmitStatusEl.textContent = `전체 ${data.rank}위로 등록되었습니다!`;
+          rankSubmitStatusEl.className = 'rank-submit-status is-success';
+        }
+      } catch (err) {
+        rankSubmitBtnEl.disabled = false;
+        rankSubmitBtnEl.textContent = '랭킹 등록';
+        if (rankSubmitStatusEl) {
+          rankSubmitStatusEl.textContent =
+            err instanceof Error ? err.message : '랭킹 등록 중 오류가 발생했습니다.';
+          rankSubmitStatusEl.className = 'rank-submit-status is-error';
+        }
+      }
+    });
+  }
+
+  rankingBtnEl?.addEventListener('click', openRankingModal);
+  openRankingFromResultBtnEl?.addEventListener('click', () => {
+    resultOverlayEl.hidden = true;
+    openRankingModal();
+  });
+  closeRankingBtnEl?.addEventListener('click', () => {
+    rankingOverlayEl.hidden = true;
+  });
+  refreshRankingBtnEl?.addEventListener('click', fetchRankings);
+
+  rankingStyleFilterEl?.addEventListener('click', (event) => {
+    const chip = event.target instanceof Element ? event.target.closest('.filter-chip') : null;
+    if (!chip || !chip.dataset.style) return;
+    rankingStyleFilter = chip.dataset.style;
+    rankingStyleFilterEl.querySelectorAll('.filter-chip').forEach((btn) => {
+      const active = btn.dataset.style === rankingStyleFilter;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    fetchRankings();
+  });
+
   // Global Keyboard Shortcut (respecting links and form controls)
   document.addEventListener('keydown', (event) => {
     if (event.target instanceof Element && event.target.closest('a, input, textarea, select')) {
@@ -1341,8 +1602,12 @@
     if (event.key === 'r' || event.key === 'R') {
       event.preventDefault();
       startNewGame();
-    } else if (event.key === 'Escape' && !resultOverlayEl.hidden) {
-      resultOverlayEl.hidden = true;
+    } else if (event.key === 'Escape') {
+      if (rankingOverlayEl && !rankingOverlayEl.hidden) {
+        rankingOverlayEl.hidden = true;
+      } else if (!resultOverlayEl.hidden) {
+        resultOverlayEl.hidden = true;
+      }
     }
   });
 
