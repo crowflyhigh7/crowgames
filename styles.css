@@ -582,6 +582,67 @@ h3 {
   border-radius: 50% 50% 40% 40%;
 }
 
+.gw-shell {
+  width: 186px;
+  padding: 7px;
+  border-radius: 10px;
+  background: linear-gradient(155deg, #35271f, #1c1511);
+  border: 1px solid #4d3b2f;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+}
+
+.gw-plate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 8px;
+  border-radius: 7px;
+  background: linear-gradient(145deg, #dfd1ae, #b7a376);
+  border: 1px solid #8f7b52;
+}
+
+.gw-btn {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d84339, #841b14);
+  box-shadow: 0 2px 0 #4d0d09;
+  border: 1px solid #351c17;
+}
+
+.gw-lcd {
+  flex: 1;
+  height: 66px;
+  border-radius: 3px;
+  border: 3px solid #23201c;
+  background: linear-gradient(160deg, #c7cdb9, #b3ba9f);
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.gw-lcd-score {
+  align-self: flex-end;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  font-weight: 900;
+  color: #1a1c18;
+  letter-spacing: 0.05em;
+}
+
+.gw-lcd-dot {
+  align-self: center;
+  width: 18px;
+  height: 6px;
+  border-radius: 2px;
+  background: #1a1c18;
+  box-shadow: -20px -18px 0 -1px rgba(26, 28, 24, 0.85), 18px -24px 0 -1px rgba(26, 28, 24, 0.2);
+}
+
 .site-footer {
   width: min(1120px, calc(100% - 32px));
   margin: 0 auto;
