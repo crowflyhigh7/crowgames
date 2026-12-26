@@ -81,7 +81,10 @@ class Game {
             modalBtn: document.getElementById('modalBtn'),
             soundToggle: document.getElementById('soundToggle'),
             speedToggle: document.getElementById('speedToggle'),
-            modeToggle: document.getElementById('modeToggle'),
+            modeSwitch: document.getElementById('modeSwitch'),
+            modeSwitchOpts: document.querySelectorAll('#modeSwitch .mode-switch-opt'),
+            modalModeSelector: document.getElementById('modalModeSelector'),
+            modalModeTabs: document.querySelectorAll('#modalModeSelector .modal-mode-tab'),
             launchGuideText: document.getElementById('launchGuideText')
         };
 
@@ -111,12 +114,13 @@ class Game {
                 'INSERT COIN / START',
                 () => {
                     this.startGame();
-                }
+                },
+                true
             );
         } else {
             this.showModal('CROW BRIX', '클릭하거나 [SPACE] 키를 눌러 시작하세요!', '게임 시작', () => {
                 this.startGame();
-            });
+            }, true);
         }
     }
 
@@ -130,14 +134,22 @@ class Game {
             window.leaderboardManager.setMode(this.mode);
         }
 
-        if (this.dom.modeToggle) {
-            if (this.isClassic()) {
-                this.dom.modeToggle.textContent = '📺 1976 B&W';
-                this.dom.modeToggle.title = '현재: 1976 흑백 클래식 모드 (클릭하여 네온 모드로 전환)';
-            } else {
-                this.dom.modeToggle.textContent = '🌈 NEON';
-                this.dom.modeToggle.title = '현재: 네온 아케이드 모드 (클릭하여 1976 흑백 모드로 전환)';
-            }
+        if (this.dom.modeSwitch) {
+            this.dom.modeSwitch.dataset.mode = this.mode;
+        }
+        if (this.dom.modeSwitchOpts) {
+            this.dom.modeSwitchOpts.forEach((btn) => {
+                const isActive = btn.dataset.mode === this.mode;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+        }
+        if (this.dom.modalModeTabs) {
+            this.dom.modalModeTabs.forEach((tab) => {
+                const isActive = tab.dataset.mode === this.mode;
+                tab.classList.toggle('active', isActive);
+                tab.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
         }
 
         if (this.dom.launchGuideText) {
@@ -169,7 +181,7 @@ class Game {
     }
 
     // 모달 팝업 표시
-    showModal(title, subtitle, btnText, callback) {
+    showModal(title, subtitle, btnText, callback, showModeSelector = false) {
         if (this.currentModalHandler) {
             this.dom.modalBtn.removeEventListener('click', this.currentModalHandler);
             this.currentModalHandler = null;
@@ -178,6 +190,9 @@ class Game {
         this.dom.modalTitle.textContent = title;
         this.dom.modalSubtitle.innerHTML = subtitle;
         this.dom.modalBtn.textContent = btnText;
+        if (this.dom.modalModeSelector) {
+            this.dom.modalModeSelector.classList.toggle('hidden', !showModeSelector);
+        }
         this.dom.modalOverlay.classList.remove('hidden');
 
         const onClick = () => {
@@ -426,8 +441,8 @@ class Game {
 
         // 키보드 조작
         window.addEventListener('keydown', (e) => {
-            // 링크나 버튼 등 네비게이션 요소에 포커스가 있을 때는 게임 단축키 무시
-            if (e.target instanceof Element && e.target.closest('a')) {
+            // 링크나 모드 선택 UI 요소에 포커스가 있을 때는 게임 단축키 무시
+            if (e.target instanceof Element && (e.target.closest('a') || e.target.closest('.mode-switch') || e.target.closest('.modal-mode-selector'))) {
                 return;
             }
 
@@ -499,12 +514,23 @@ class Game {
             });
         }
 
-        // 모드 전환 버튼 (NEON <-> 1976 CLASSIC)
-        if (this.dom.modeToggle) {
-            this.dom.modeToggle.addEventListener('click', () => {
-                window.soundManager.init();
-                const nextMode = this.isClassic() ? 'neon' : 'classic';
+        // 모드 전환 스위치 (HUD 슬라이드 스위치 & 모달 탭)
+        const handleModeSelect = (btn) => {
+            window.soundManager.init();
+            const nextMode = btn.dataset.mode === 'classic' ? 'classic' : 'neon';
+            if (nextMode !== this.mode) {
                 this.applyMode(nextMode, true);
+            }
+        };
+
+        if (this.dom.modeSwitchOpts) {
+            this.dom.modeSwitchOpts.forEach((btn) => {
+                btn.addEventListener('click', () => handleModeSelect(btn));
+            });
+        }
+        if (this.dom.modalModeTabs) {
+            this.dom.modalModeTabs.forEach((tab) => {
+                tab.addEventListener('click', () => handleModeSelect(tab));
             });
         }
     }
@@ -885,7 +911,8 @@ class Game {
                         '처음부터 다시하기',
                         () => {
                             this.startGame();
-                        }
+                        },
+                        true
                     );
                 };
 
@@ -916,7 +943,8 @@ class Game {
                 '다시 도전하기',
                 () => {
                     this.startGame();
-                }
+                },
+                true
             );
         };
 

@@ -58,6 +58,8 @@ body {
     border-radius: 14px;
     padding: 12px 24px;
     display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     align-items: center;
     justify-content: space-between;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 15px rgba(0, 242, 254, 0.15);
@@ -157,26 +159,106 @@ body {
     transform: translateY(-1px);
 }
 
-.mode-btn {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 8px;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 800;
-    padding: 7px 11px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: inline-flex;
+.mode-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     align-items: center;
-    gap: 4px;
-    font-family: inherit;
+    background: rgba(9, 13, 22, 0.85);
+    border: 1px solid rgba(0, 242, 254, 0.4);
+    border-radius: 999px;
+    padding: 3px;
+    width: 118px;
+    height: 34px;
+    flex-shrink: 0;
 }
 
-.mode-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
-    border-color: #ffffff;
-    transform: translateY(-1px);
+.mode-switch-slider {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    height: calc(100% - 6px);
+    border-radius: 999px;
+    background: linear-gradient(135deg, #00f2fe, #4facfe);
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 1;
+}
+
+.mode-switch[data-mode="classic"] .mode-switch-slider {
+    transform: translateX(100%);
+}
+
+.mode-switch-opt {
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease;
+}
+
+.mode-switch-opt.active {
+    color: #0b0f19;
+}
+
+.modal-mode-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.modal-mode-selector.hidden {
+    display: none;
+}
+
+.modal-mode-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 10px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.modal-mode-tab:hover {
+    border-color: rgba(0, 242, 254, 0.5);
+    color: #ffffff;
+    background: rgba(0, 242, 254, 0.08);
+}
+
+.modal-mode-tab.active {
+    border-color: var(--primary-neon);
+    background: rgba(0, 242, 254, 0.16);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(0, 242, 254, 0.28);
+}
+
+.mode-tab-title {
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.mode-tab-desc {
+    font-size: 11px;
+    opacity: 0.85;
 }
 
 /* 캔버스 래퍼 */
@@ -384,6 +466,8 @@ body {
     padding: 24px 20px 18px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     align-items: center;
     justify-content: space-between;
     background: rgba(18, 26, 43, 0.5);
@@ -873,7 +957,6 @@ body.classic-mode .col-score {
 body.classic-mode .modal-btn,
 body.classic-mode .speed-btn,
 body.classic-mode .sound-btn,
-body.classic-mode .mode-btn,
 body.classic-mode .key-badge,
 body.classic-mode .count-badge,
 body.classic-mode .footer-btn,
@@ -890,7 +973,6 @@ body.classic-mode .crowgames-home {
 body.classic-mode .modal-btn:hover,
 body.classic-mode .speed-btn:hover,
 body.classic-mode .sound-btn:hover,
-body.classic-mode .mode-btn:hover,
 body.classic-mode .footer-btn:hover,
 body.classic-mode .sidebar-close-btn:hover,
 body.classic-mode .leaderboard-toggle-btn:hover,
@@ -901,6 +983,46 @@ body.classic-mode .crowgames-home:hover {
     border-color: #ffffff;
     box-shadow: none;
     transform: none;
+}
+
+body.classic-mode .mode-switch {
+    background: #000000;
+    border: 2px solid #ffffff;
+    border-radius: 0;
+}
+
+body.classic-mode .mode-switch-slider {
+    background: #ffffff;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+body.classic-mode .mode-switch-opt {
+    color: #cccccc;
+}
+
+body.classic-mode .mode-switch-opt.active {
+    color: #000000;
+}
+
+body.classic-mode .modal-mode-tab {
+    background: #000000;
+    border: 2px solid #666666;
+    border-radius: 0;
+    color: #aaaaaa;
+}
+
+body.classic-mode .modal-mode-tab:hover {
+    border-color: #ffffff;
+    color: #ffffff;
+    background: #111111;
+}
+
+body.classic-mode .modal-mode-tab.active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+    box-shadow: none;
 }
 
 body.classic-mode .canvas-wrapper {

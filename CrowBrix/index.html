@@ -36,7 +36,11 @@
                     <span class="hud-label">LIVES</span>
                     <span id="hudLives" class="hud-value">❤️❤️❤️</span>
                 </div>
-                <button id="modeToggle" class="mode-btn" title="게임 모드 전환 (네온 아케이드 / 1976 흑백 클래식)">🌈 NEON</button>
+                <div id="modeSwitch" class="mode-switch" role="group" aria-label="게임 모드 선택" data-mode="neon">
+                    <span class="mode-switch-slider" aria-hidden="true"></span>
+                    <button type="button" class="mode-switch-opt active" data-mode="neon" aria-pressed="true">NEON</button>
+                    <button type="button" class="mode-switch-opt" data-mode="classic" aria-pressed="false">1976</button>
+                </div>
                 <button id="speedToggle" class="speed-btn" title="게임 속도 모드 변경 (기본 1.0x / 빠름 1.25x / 광속 1.5x)">⚡ 1.0x</button>
                 <button id="soundToggle" class="sound-btn" title="사운드 온/오프">🔊</button>
                 <a class="crowgames-home" href="../" aria-label="CrowGames 홈으로" title="CrowGames 홈으로">홈</a>
@@ -52,6 +56,16 @@
                 <div class="modal-card">
                     <h1 id="modalTitle" class="modal-title">CROW BRIX</h1>
                     <p id="modalSubtitle" class="modal-subtitle">벽돌을 파괴하고 최고 기록에 도전하세요!</p>
+                    <div id="modalModeSelector" class="modal-mode-selector" role="group" aria-label="게임 모드 선택">
+                        <button type="button" class="modal-mode-tab active" data-mode="neon" aria-pressed="true">
+                            <span class="mode-tab-title">🌈 NEON</span>
+                            <span class="mode-tab-desc">아이템 · 콤보 · 5스테이지</span>
+                        </button>
+                        <button type="button" class="modal-mode-tab" data-mode="classic" aria-pressed="false">
+                            <span class="mode-tab-title">📺 1976 B&amp;W</span>
+                            <span class="mode-tab-desc">원작 흑백 · 노아이템</span>
+                        </button>
+                    </div>
                     <button id="modalBtn" class="modal-btn">게임 시작</button>
                 </div>
             </div>
