@@ -377,6 +377,7 @@ body {
   justify-content: center;
   cursor: pointer;
   padding: 0;
+  touch-action: manipulation;
   transition: transform 0.06s ease, filter 0.06s ease;
 }
 
@@ -463,6 +464,7 @@ body {
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.25);
   cursor: pointer;
   flex-shrink: 0;
+  touch-action: manipulation;
   transition: transform 0.06s ease;
 }
 
@@ -591,10 +593,10 @@ kbd {
   margin-bottom: 0;
 }
 
-@media (max-width: 620px) {
+@media (max-width: 640px) {
   .top-bezel {
     grid-template-columns: 1fr;
-    padding: 32px 12px 12px;
+    padding: 30px 10px 10px;
   }
 
   .lid-recess,
@@ -603,13 +605,64 @@ kbd {
   }
 
   .bottom-bezel {
-    grid-template-columns: 92px 1fr 92px;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "screen screen"
+      "left right";
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .bottom-center-col {
+    grid-area: screen;
+  }
+
+  .silver-panel {
+    grid-area: left;
     gap: 8px;
-    padding: 8px;
+    padding: 10px 8px;
+    justify-content: center;
+  }
+
+  .copper-panel {
+    grid-area: right;
+    gap: 8px;
+    padding: 10px 8px;
+    justify-content: space-between;
+  }
+
+  .gw-logo {
+    display: none;
   }
 
   .character-emblem {
-    width: 72px;
-    height: 38px;
+    width: 78px;
+    height: 34px;
+  }
+
+  .mode-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 4px;
+    margin-top: 0;
+  }
+
+  .mode-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .rocker-housing.vertical {
+    width: 48px;
+    height: 84px;
+  }
+
+  .rocker-housing.horizontal {
+    width: 96px;
+    height: 44px;
+  }
+
+  .rocker-half {
+    font-size: 13px;
   }
 }
