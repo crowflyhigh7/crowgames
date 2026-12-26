@@ -13,7 +13,46 @@ class DualScreenRenderer {
     this.botRowY = [140, 102, 64]; // rows 0, 1, 2
 
     this.brickPalette = ["#b95f3f", "#a84f32", "#c46c49", "#9a462b"];
+    this.sprites = this.loadSprites({
+      bunnySpray: "sprites/bunny_spray.png",
+      bunnyJump: "sprites/bunny_jump.png",
+      bearClimb: "sprites/bear_climb.png",
+      bearGround: "sprites/bear_ground.png",
+      chickPump: "sprites/chick_pump.png",
+      chickSleep: "sprites/chick_sleep.png",
+    });
     this.resize();
+  }
+
+  loadSprites(manifest) {
+    const out = {};
+    Object.entries(manifest).forEach(([key, src]) => {
+      const img = new Image();
+      img.src = src;
+      out[key] = img;
+    });
+    return out;
+  }
+
+  drawSprite(ctx, key, centerX, bottomY, maxW, maxH, active, flipX = false) {
+    const img = this.sprites[key];
+    if (!img || !img.complete || img.naturalWidth === 0) return;
+
+    const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+    const drawW = img.naturalWidth * scale;
+    const drawH = img.naturalHeight * scale;
+
+    ctx.save();
+    ctx.globalAlpha = active ? 1 : 0.08;
+    if (active) {
+      ctx.shadowColor = "rgba(35, 45, 32, 0.22)";
+      ctx.shadowOffsetX = 1;
+      ctx.shadowOffsetY = 1;
+    }
+    ctx.translate(centerX, bottomY - drawH / 2);
+    if (flipX) ctx.scale(-1, 1);
+    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
   }
 
   resize() {
@@ -632,168 +671,12 @@ class DualScreenRenderer {
     });
   }
 
-  // ROOF: Cute White Bunny Firefighter (Inverted LCD Style)
+  // ROOF: Cute White Bunny Firefighter (v3 Sprite)
   drawRoofFirefighter(ctx, col, active, spraying, singed) {
-    const cx = this.colX[col] + 14;
-    const cy = 44;
-    const jump = singed ? -9 : 0;
-
-    ctx.save();
-    if (active) {
-      ctx.shadowColor = "rgba(35, 45, 32, 0.22)";
-      ctx.shadowOffsetX = 1;
-      ctx.shadowOffsetY = 1;
-    }
-
-    const ink = active ? "#1b211a" : "rgba(29, 36, 27, 0.065)";
-    const fur = active ? "#c1cbb1" : "rgba(29, 36, 27, 0.04)";
-
-    // Trailing hose behind firefighter
-    if (!singed) {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(cx - 10, cy + 8);
-      ctx.quadraticCurveTo(cx - 17, cy + 15, cx - 9, cy + 19);
-      ctx.stroke();
-    }
-
-    // Pale bunny feet
-    ctx.fillStyle = fur;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.5;
-    [-5, 5].forEach((ox) => {
-      ctx.beginPath();
-      ctx.ellipse(cx + ox, cy + 17.5 + jump, 4, 2.5, 0, 0, Math.PI * 2);
-      if (active) ctx.fill();
-      ctx.stroke();
-    });
-
-    // Dark firefighter coat + legs
-    ctx.fillStyle = ink;
-    ctx.fillRect(cx - 6, cy + 10 + jump, 4, 6);
-    ctx.fillRect(cx + 2, cy + 10 + jump, 4, 6);
-    ctx.beginPath();
-    ctx.roundRect(cx - 7.5, cy - 1 + jump, 15, 12, 4);
-    ctx.fill();
-
-    // Pale reflective coat stripe when active
-    if (active) {
-      ctx.fillStyle = "#c1cbb1";
-      ctx.fillRect(cx - 7, cy + 5.5 + jump, 14, 2);
-    }
-
-    // Tall upright bunny ears (inverted pale fur + dark outline)
-    ctx.fillStyle = fur;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.5;
-    [-4.2, 4.2].forEach((ox, idx) => {
-      ctx.save();
-      ctx.translate(cx + ox, cy - 15.5 + jump);
-      ctx.rotate(idx === 0 ? -0.15 : 0.15);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 2.5, 6.2, 0, 0, Math.PI * 2);
-      if (active) ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    });
-
-    // Dark firefighter helmet dome & brim
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.arc(cx, cy - 10 + jump, 7.6, Math.PI, 0);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.roundRect(cx - 9.5, cy - 11 + jump, 19, 3, 1.5);
-    ctx.fill();
-    if (active) {
-      // Pale helmet shield crest
-      ctx.fillStyle = "#c1cbb1";
-      ctx.fillRect(cx - 1.5, cy - 15 + jump, 3, 3);
-    }
-
-    // Round chubby bunny head (inverted pale fur + dark outline)
-    ctx.fillStyle = fur;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy - 6 + jump, 7.8, 6.4, 0, 0, Math.PI * 2);
-    if (active) ctx.fill();
-    ctx.stroke();
-
-    // Cute dark dot eyes & mouth when active
-    if (active) {
-      ctx.fillStyle = "#1b211a";
-      ctx.beginPath();
-      ctx.arc(cx - 3.6, cy - 6.5 + jump, 1.15, 0, Math.PI * 2);
-      ctx.arc(cx + 1.2, cy - 6.5 + jump, 1.15, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (singed) {
-        // Surprised O mouth
-        ctx.beginPath();
-        ctx.ellipse(cx - 1.2, cy - 3.2 + jump, 1.5, 1.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Cute tiny smile
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(cx - 1.2, cy - 4.2 + jump, 1.6, 0.15, Math.PI - 0.15);
-        ctx.stroke();
-      }
-    }
-
-    // Arms, paws & nozzle
-    if (singed) {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(cx - 6, cy + 2 + jump);
-      ctx.lineTo(cx - 12, cy - 6 + jump);
-      ctx.moveTo(cx + 6, cy + 2 + jump);
-      ctx.lineTo(cx + 12, cy - 6 + jump);
-      ctx.stroke();
-
-      // Pale paws & shock sparks
-      ctx.fillStyle = fur;
-      ctx.lineWidth = 1.3;
-      [
-        [cx - 12.5, cy - 6.5 + jump],
-        [cx + 12.5, cy - 6.5 + jump],
-      ].forEach(([px, py]) => {
-        ctx.beginPath();
-        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
-        if (active) ctx.fill();
-        ctx.stroke();
-      });
-      ctx.fillStyle = ink;
-      ctx.fillRect(cx - 16, cy - 14 + jump, 3, 3);
-      ctx.fillRect(cx + 13, cy - 14 + jump, 3, 3);
-    } else {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(cx - 5, cy + 2);
-      ctx.lineTo(cx - 12, cy + 5);
-      ctx.moveTo(cx + 4, cy + 2);
-      ctx.lineTo(cx - 8, cy + 6);
-      ctx.stroke();
-
-      // Nozzle barrel
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.moveTo(cx - 10, cy + 4);
-      ctx.lineTo(cx - 17, cy + 7);
-      ctx.lineTo(cx - 15, cy + 10);
-      ctx.lineTo(cx - 9, cy + 7);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.restore();
+    const cx = this.colX[col] + 13;
+    const bottomY = singed ? 55 : 64;
+    const key = singed ? "bunnyJump" : "bunnySpray";
+    this.drawSprite(ctx, key, cx, bottomY, 44, 44, active, false);
   }
 
   // Teardrop water stream & splash droplets
@@ -821,291 +704,23 @@ class DualScreenRenderer {
     });
   }
 
-  // LADDER: Calm Round Brown Bear Firefighter (Dark LCD Silhouette)
+  // LADDER: Calm Round Brown Bear Firefighter (v3 Sprites)
   drawLadderMechanic(ctx, pos, active) {
     if (pos === 2) {
-      this.drawClimbingCharacter(ctx, 80, 96, active);
+      this.drawSprite(ctx, "bearClimb", 77, 118, 44, 46, active);
     } else if (pos === 1) {
-      this.drawClimbingCharacter(ctx, 64, 94, active);
+      this.drawSprite(ctx, "bearClimb", 63, 114, 44, 46, active);
     } else if (pos === 0) {
-      this.drawGroundCharacter(ctx, 94, 148, active);
+      this.drawSprite(ctx, "bearGround", 96, 174, 44, 46, active);
     }
   }
 
-  drawClimbingCharacter(ctx, cx, cy, active) {
-    this.withLcdStyle(ctx, active, () => {
-      // Boots & bent climbing legs
-      ctx.beginPath();
-      ctx.ellipse(cx - 4, cy + 16, 3.8, 2.3, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 5, cy + 12, 3.8, 2.3, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.lineWidth = 3.6;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(cx - 3, cy + 8);
-      ctx.lineTo(cx - 4, cy + 15);
-      ctx.moveTo(cx + 2, cy + 7);
-      ctx.lineTo(cx + 6, cy + 9);
-      ctx.lineTo(cx + 5, cy + 12);
-      ctx.stroke();
-
-      // Round bear torso / overalls
-      ctx.beginPath();
-      ctx.roundRect(cx - 6.5, cy - 3, 13, 12.5, 4.5);
-      ctx.fill();
-
-      // Small round bear ears + round head
-      ctx.beginPath();
-      ctx.arc(cx - 6, cy - 14.5, 2.8, 0, Math.PI * 2);
-      ctx.arc(cx + 4.5, cy - 14.5, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cx - 0.8, cy - 10, 7.2, 6.4, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Firefighter cap with visor
-      ctx.beginPath();
-      ctx.arc(cx - 0.8, cy - 13, 6.5, Math.PI, 0);
-      ctx.fill();
-      ctx.fillRect(cx - 9.5, cy - 13.5, 11, 2.5);
-
-      // Both paws reaching left to wrap/brace the hose patch
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(cx - 4, cy);
-      ctx.lineTo(cx - 17, cy - 2);
-      ctx.moveTo(cx - 3, cy + 3);
-      ctx.lineTo(cx - 16, cy + 3);
-      ctx.stroke();
-
-      if (active) {
-        // Pale oval bear snout, dot eyes & overalls strap detail
-        ctx.fillStyle = "#c1cbb1";
-        ctx.beginPath();
-        ctx.ellipse(cx - 2.5, cy - 8, 3.2, 2.3, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(cx - 4.5, cy - 10.5, 1, 0, Math.PI * 2);
-        ctx.arc(cx + 0.5, cy - 10.5, 1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillRect(cx - 3.5, cy + 1, 7, 1.8);
-
-        // Tiny dark bear nose inside snout
-        ctx.fillStyle = "#1b211a";
-        ctx.beginPath();
-        ctx.arc(cx - 2.8, cy - 8.4, 1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-  }
-
-  drawGroundCharacter(ctx, cx, cy, active) {
-    this.withLcdStyle(ctx, active, () => {
-      // Boots
-      ctx.beginPath();
-      ctx.ellipse(cx - 4, cy + 18, 4, 2.5, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 5, cy + 18, 4, 2.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillRect(cx - 5.5, cy + 10, 4, 8);
-      ctx.fillRect(cx + 2, cy + 10, 4, 8);
-
-      // Round bear torso leaning slightly right
-      ctx.beginPath();
-      ctx.roundRect(cx - 7, cy - 2, 14, 13, 4.5);
-      ctx.fill();
-
-      // Round bear ears + head facing right toward pump chick
-      ctx.beginPath();
-      ctx.arc(cx - 4.5, cy - 13.5, 2.8, 0, Math.PI * 2);
-      ctx.arc(cx + 6, cy - 13.5, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(cx + 0.8, cy - 9, 7.2, 6.4, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Firefighter cap with visor
-      ctx.beginPath();
-      ctx.arc(cx + 0.8, cy - 12, 6.5, Math.PI, 0);
-      ctx.fill();
-      ctx.fillRect(cx - 1, cy - 12.5, 11.5, 2.5);
-
-      // Pointing paw urging the chick to pump!
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(cx + 5, cy + 1);
-      ctx.lineTo(cx + 18, cy - 1);
-      ctx.stroke();
-
-      if (active) {
-        ctx.fillStyle = "#c1cbb1";
-        ctx.beginPath();
-        ctx.ellipse(cx + 2.5, cy - 7, 3.2, 2.3, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(cx - 0.5, cy - 9.5, 1, 0, Math.PI * 2);
-        ctx.arc(cx + 4.5, cy - 9.5, 1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillRect(cx - 3.5, cy + 2, 7, 1.8);
-
-        ctx.fillStyle = "#1b211a";
-        ctx.beginPath();
-        ctx.arc(cx + 2.8, cy - 7.4, 1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-  }
-
-  // PUMP: Sleepy Chubby Yellow Chick Firefighter (Inverted LCD Style)
+  // PUMP: Sleepy Chubby Yellow Chick Firefighter (v3 Sprites)
   drawPumpOperator(ctx, slacking, pumpFrame) {
-    const cx = 166;
-    const cy = 144;
-
-    // Active pumping pose
-    {
-      const active = !slacking;
-      const bob = pumpFrame ? -3 : 2;
-      const ink = active ? "#1b211a" : "rgba(29, 36, 27, 0.065)";
-      const chick = active ? "#c1cbb1" : "rgba(29, 36, 27, 0.04)";
-
-      ctx.save();
-      if (active) {
-        ctx.shadowColor = "rgba(35, 45, 32, 0.22)";
-        ctx.shadowOffsetX = 1;
-        ctx.shadowOffsetY = 1;
-      }
-
-      // Plump chick body + round head (inverted pale fill + dark outline)
-      ctx.fillStyle = chick;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 5, 9, 8, 0, 0, Math.PI * 2);
-      if (active) ctx.fill();
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.ellipse(cx, cy - 6 + bob, 7.6, 6.6, 0, 0, Math.PI * 2);
-      if (active) ctx.fill();
-      ctx.stroke();
-
-      // Dark firefighter helmet on chick's head
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.arc(cx, cy - 9.5 + bob, 7.2, Math.PI, 0);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.roundRect(cx - 9, cy - 10.5 + bob, 18, 2.8, 1.4);
-      ctx.fill();
-      if (active) {
-        ctx.fillStyle = "#c1cbb1";
-        ctx.fillRect(cx - 1.5, cy - 14 + bob, 3, 2.5);
-      }
-
-      // Happy ^ ^ eyes & cute beak when active
-      if (active) {
-        ctx.strokeStyle = "#1b211a";
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.arc(cx - 3.5, cy - 6 + bob, 1.5, Math.PI + 0.3, -0.3);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx + 1.5, cy - 6 + bob, 1.5, Math.PI + 0.3, -0.3);
-        ctx.stroke();
-
-        ctx.fillStyle = "#1b211a";
-        ctx.beginPath();
-        ctx.moveTo(cx - 3, cy - 3.5 + bob);
-        ctx.lineTo(cx + 1, cy - 3.5 + bob);
-        ctx.lineTo(cx - 1, cy - 1 + bob);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Wing + dark pump lever
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2.8;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(cx - 6, cy + 2);
-      ctx.lineTo(cx - 17, cy + bob);
-      ctx.moveTo(cx - 17, cy - 7 + bob);
-      ctx.lineTo(cx - 17, cy + 12);
-      ctx.stroke();
-
-      if (active) {
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(cx - 23, cy - 4 + bob);
-        ctx.lineTo(cx - 23, cy + 4 + bob);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Reclined napping pose (Inverted LCD Style)
-    {
-      const active = slacking;
-      const ink = active ? "#1b211a" : "rgba(29, 36, 27, 0.065)";
-      const chick = active ? "#c1cbb1" : "rgba(29, 36, 27, 0.04)";
-
-      ctx.save();
-      if (active) {
-        ctx.shadowColor = "rgba(35, 45, 32, 0.22)";
-        ctx.shadowOffsetX = 1;
-        ctx.shadowOffsetY = 1;
-      }
-
-      // Plump reclined chick body
-      ctx.fillStyle = chick;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.ellipse(cx + 1, cy + 9, 9.5, 6.2, -0.1, 0, Math.PI * 2);
-      if (active) ctx.fill();
-      ctx.stroke();
-
-      // Reclined round head
-      ctx.beginPath();
-      ctx.arc(cx + 10, cy + 3, 6.5, 0, Math.PI * 2);
-      if (active) ctx.fill();
-      ctx.stroke();
-
-      // Tilted dark helmet
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.arc(cx + 12, cy + 0.5, 6.2, Math.PI - 0.3, 0.3);
-      ctx.fill();
-
-      // Little webbed feet kicked up
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(cx - 7, cy + 8);
-      ctx.lineTo(cx - 14, cy + 2);
-      ctx.moveTo(cx - 14, cy + 2);
-      ctx.lineTo(cx - 17, cy + 3);
-      ctx.moveTo(cx - 14, cy + 2);
-      ctx.lineTo(cx - 15, cy - 1);
-      ctx.stroke();
-
-      if (active) {
-        // Closed sleeping eye & Zzz
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(cx + 7.5, cy + 3);
-        ctx.lineTo(cx + 11, cy + 3);
-        ctx.stroke();
-
-        ctx.fillStyle = "#1b211a";
-        ctx.font = "bold 9px sans-serif";
-        ctx.fillText("Zzz", cx + 16, cy - 5);
-      }
-      ctx.restore();
-    }
+    const cx = 168;
+    const bob = pumpFrame ? -2 : 1;
+    this.drawSprite(ctx, "chickPump", cx, 168 + bob, 46, 46, !slacking);
+    this.drawSprite(ctx, "chickSleep", cx + 4, 168, 48, 46, slacking);
   }
 
   // Stage Clear cheering companion cameo on right roof ledge

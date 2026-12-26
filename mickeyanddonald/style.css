@@ -323,8 +323,10 @@ body {
 }
 
 .character-emblem {
-  width: 88px;
+  width: 90px;
   height: 46px;
+  object-fit: contain;
+  display: block;
 }
 
 .emblem-sub {
