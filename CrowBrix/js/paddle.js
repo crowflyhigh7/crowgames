@@ -60,6 +60,7 @@ class Paddle {
 
         // 크기 확장 타이머
         this.expandTimer = 0;
+        this.isShrunk = false;
 
         // 네온 스타일 색상
         this.primaryColor = '#00f2fe';
@@ -71,6 +72,22 @@ class Paddle {
     expand(duration = 15) {
         this.targetWidth = 165;
         this.expandTimer = duration;
+    }
+
+    // 1976 클래식 모드: 천장 돌파 시 패들 절반 축소
+    shrinkClassic() {
+        if (!this.isShrunk) {
+            this.isShrunk = true;
+            this.targetWidth = Math.round(this.baseWidth * 0.5);
+            this.width = this.targetWidth;
+        }
+    }
+
+    // 1976 클래식 모드: 새 공/스테이지 시 기본 너비 복구
+    restoreClassicWidth() {
+        this.isShrunk = false;
+        this.targetWidth = this.baseWidth;
+        this.width = this.baseWidth;
     }
 
     // 레이저 무기 활성화
@@ -139,7 +156,15 @@ class Paddle {
         this.bullets = this.bullets.filter(b => b.update());
     }
 
-    draw(ctx) {
+    draw(ctx, isClassic = false) {
+        if (isClassic) {
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(Math.round(this.x), Math.round(this.y + 2), Math.round(this.width), 12);
+            ctx.restore();
+            return;
+        }
+
         // 총알 그리기
         for (let bullet of this.bullets) {
             bullet.draw(ctx);
@@ -204,5 +229,6 @@ class Paddle {
         this.bullets = [];
         this.laserTimer = 0;
         this.expandTimer = 0;
+        this.isShrunk = false;
     }
 }

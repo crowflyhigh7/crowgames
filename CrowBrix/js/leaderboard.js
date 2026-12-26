@@ -3,11 +3,14 @@
  */
 class LeaderboardManager {
     constructor() {
-        this.STORAGE_KEY = 'crowbrix_leaderboard_top50';
+        this.STORAGE_KEY_NEON = 'crowbrix_leaderboard_top50';
+        this.STORAGE_KEY_CLASSIC = 'crowbrix_classic_leaderboard_top50';
+        this.mode = localStorage.getItem('crowbrix_mode') === 'classic' ? 'classic' : 'neon';
         this.MAX_ENTRIES = 50;
 
         // 사이드바 및 모달 DOM 캐싱
         this.sidebar = document.getElementById('leaderboardSidebar');
+        this.sidebarTitle = this.sidebar ? this.sidebar.querySelector('.sidebar-title') : null;
         this.toggleBtn = document.getElementById('leaderboardToggleBtn');
         this.closeBtn = document.getElementById('leaderboardCloseBtn');
         this.bottomCloseBtn = document.getElementById('leaderboardBottomCloseBtn');
@@ -26,6 +29,18 @@ class LeaderboardManager {
         this.rankSkipBtn = document.getElementById('rankSkipBtn');
 
         this.initEvents();
+        this.setMode(this.mode);
+    }
+
+    getStorageKey() {
+        return this.mode === 'classic' ? this.STORAGE_KEY_CLASSIC : this.STORAGE_KEY_NEON;
+    }
+
+    setMode(mode) {
+        this.mode = mode === 'classic' ? 'classic' : 'neon';
+        if (this.sidebarTitle) {
+            this.sidebarTitle.textContent = this.mode === 'classic' ? '■ 1976 CLASSIC TOP 50' : '🏆 명예의 전당';
+        }
         this.renderTable();
     }
 
@@ -36,6 +51,16 @@ class LeaderboardManager {
             const d = new Date(baseDate.getTime() - minutesAgo * 60 * 1000);
             return this.formatDate(d);
         };
+
+        if (this.mode === 'classic') {
+            return [
+                { id: 'c-init-1', name: 'ATARI_76', score: 896, date: formatDateOffset(180), timestamp: Date.now() - 180 * 60000 },
+                { id: 'c-init-2', name: 'WOZ_1976', score: 640, date: formatDateOffset(360), timestamp: Date.now() - 360 * 60000 },
+                { id: 'c-init-3', name: 'JOBS_ARC', score: 448, date: formatDateOffset(720), timestamp: Date.now() - 720 * 60000 },
+                { id: 'c-init-4', name: 'PONG_PRO', score: 280, date: formatDateOffset(1440), timestamp: Date.now() - 1440 * 60000 },
+                { id: 'c-init-5', name: 'CRT_8BIT', score: 150, date: formatDateOffset(2880), timestamp: Date.now() - 2880 * 60000 }
+            ];
+        }
 
         return [
             { id: 'init-1', name: 'CROW_KING', score: 12500, date: formatDateOffset(180), timestamp: Date.now() - 180 * 60000 },
@@ -49,7 +74,7 @@ class LeaderboardManager {
     // 로컬스토리지에서 랭킹 불러오기
     getScores() {
         try {
-            const raw = localStorage.getItem(this.STORAGE_KEY);
+            const raw = localStorage.getItem(this.getStorageKey());
             if (!raw) {
                 const initial = this.getInitialDefaultScores();
                 this.saveScores(initial);
@@ -68,7 +93,7 @@ class LeaderboardManager {
     // 로컬스토리지에 저장
     saveScores(scores) {
         try {
-            localStorage.setItem(this.STORAGE_KEY, JSON.stringify(scores.slice(0, this.MAX_ENTRIES)));
+            localStorage.setItem(this.getStorageKey(), JSON.stringify(scores.slice(0, this.MAX_ENTRIES)));
         } catch (e) {
             console.error('Failed to save leaderboard:', e);
         }
@@ -149,8 +174,9 @@ class LeaderboardManager {
 
     // 모든 기록 초기화
     clearAllScores() {
-        if (confirm('순위표의 모든 기록을 초기화하시겠습니까?')) {
-            localStorage.removeItem(this.STORAGE_KEY);
+        const modeLabel = this.mode === 'classic' ? '1976 클래식 모드 ' : '네온 모드 ';
+        if (confirm(`${modeLabel}순위표의 모든 기록을 초기화하시겠습니까?`)) {
+            localStorage.removeItem(this.getStorageKey());
             this.saveScores([]);
             this.renderTable();
         }
@@ -181,13 +207,13 @@ class LeaderboardManager {
 
             if (rank === 1) {
                 rankClass = 'rank-1';
-                medal = '🥇 1';
+                medal = this.mode === 'classic' ? '1ST' : '🥇 1';
             } else if (rank === 2) {
                 rankClass = 'rank-2';
-                medal = '🥈 2';
+                medal = this.mode === 'classic' ? '2ND' : '🥈 2';
             } else if (rank === 3) {
                 rankClass = 'rank-3';
-                medal = '🥉 3';
+                medal = this.mode === 'classic' ? '3RD' : '🥉 3';
             } else if (rank <= 10) {
                 rankClass = 'rank-top10';
             }
@@ -265,7 +291,8 @@ class LeaderboardManager {
 
         this.rankScoreDisplay.textContent = `${Number(score).toLocaleString()} PTS`;
         this.rankDateDisplay.textContent = dateStr;
-        this.rankBadgeDisplay.textContent = `🏆 예상 순위: ${expectedRank}위 / 50위`;
+        const badgePrefix = this.mode === 'classic' ? '■' : '🏆';
+        this.rankBadgeDisplay.textContent = `${badgePrefix} 예상 순위: ${expectedRank}위 / 50위`;
         this.rankNameInput.value = '';
         this.rankModal.classList.remove('hidden');
 

@@ -3,19 +3,27 @@
  * 일반 벽돌, 다단 내구도 벽돌, 폭탄 벽돌, 강철 벽돌, 하트 벽돌 지원
  */
 class Brick {
-    constructor(x, y, width, height, type = 1) {
+    constructor(x, y, width, height, type = 1, options = null) {
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
         this.type = type;
+        this.rowIndex = options && typeof options.rowIndex === 'number' ? options.rowIndex : 4;
+        this.classicShade = options && options.classicShade ? options.classicShade : '#ffffff';
         
         // 타입별 속성 설정
         this.isSteel = (type === 'S');
         this.isBomb = (type === 'B');
         this.isHeart = (type === 'H');
 
-        if (this.isSteel) {
+        if (options && typeof options.points === 'number') {
+            this.maxHp = 1;
+            this.hp = 1;
+            this.points = options.points;
+            this.color = this.classicShade;
+            this.glowColor = this.classicShade;
+        } else if (this.isSteel) {
             this.maxHp = Infinity;
             this.hp = Infinity;
             this.points = 0;
@@ -96,8 +104,16 @@ class Brick {
         this.pulse += 0.06 * dt;
     }
 
-    draw(ctx) {
+    draw(ctx, isClassic = false) {
         if (this.destroyed) return;
+
+        if (isClassic) {
+            ctx.save();
+            ctx.fillStyle = this.classicShade || '#ffffff';
+            ctx.fillRect(Math.round(this.x), Math.round(this.y), Math.round(this.width), Math.round(this.height));
+            ctx.restore();
+            return;
+        }
 
         ctx.save();
         const radius = 4;
@@ -264,6 +280,42 @@ class LevelManager {
         }
 
         return { bricks, name: levelData.name };
+    }
+
+    createClassicBricks(stageIndex, canvasWidth) {
+        const bricks = [];
+        const rows = 8;
+        const cols = 14;
+        const paddingX = 4;
+        const paddingY = 4;
+        const marginTop = 96;
+        const marginLeft = 18;
+        const availableWidth = canvasWidth - marginLeft * 2;
+        const brickWidth = (availableWidth - (cols - 1) * paddingX) / cols;
+        const brickHeight = 16;
+
+        // 1976 아타리 Breakout 4개 대역 배점 및 흑백 명도 (위에서 아래로 7, 5, 3, 1점)
+        const bandConfig = [
+            { points: 7, shade: '#ffffff' },
+            { points: 5, shade: '#dedede' },
+            { points: 3, shade: '#bdbdbd' },
+            { points: 1, shade: '#9c9c9c' }
+        ];
+
+        for (let r = 0; r < rows; r++) {
+            const band = bandConfig[Math.floor(r / 2)];
+            for (let c = 0; c < cols; c++) {
+                const bx = marginLeft + c * (brickWidth + paddingX);
+                const by = marginTop + r * (brickHeight + paddingY);
+                bricks.push(new Brick(bx, by, brickWidth, brickHeight, 1, {
+                    rowIndex: r,
+                    points: band.points,
+                    classicShade: band.shade
+                }));
+            }
+        }
+
+        return { bricks, name: `SCREEN ${stageIndex + 1}` };
     }
 }
 

@@ -7,6 +7,11 @@ class SoundManager {
         this.ctx = null;
         this.isMuted = false;
         this.initialized = false;
+        this.isClassicMode = false;
+    }
+
+    setClassicMode(flag) {
+        this.isClassicMode = Boolean(flag);
     }
 
     init() {
@@ -26,7 +31,34 @@ class SoundManager {
         return this.isMuted;
     }
 
-    // 공이 패들에 닿을 때 (맑고 탄력 있는 핑 사운드)
+    // 공이 벽에 닿을 때
+    playWallHit() {
+        if (this.isMuted) return;
+        if (!this.isClassicMode) {
+            this.playPaddleHit(0);
+            return;
+        }
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(240, now);
+
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.04);
+    }
+
+    // 공이 패들에 닿을 때 (맑고 탄력 있는 핑 사운드 / 클래식 8비트 비프)
     playPaddleHit(relativeX = 0) {
         if (this.isMuted) return;
         this.init();
@@ -35,6 +67,21 @@ class SoundManager {
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
+
+        if (this.isClassicMode) {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(440, now);
+
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.045);
+            return;
+        }
 
         // 패들 맞은 위치에 따라 피치 약간 변화 (-0.5 ~ +0.5)
         const baseFreq = 380 + relativeX * 80;
@@ -77,8 +124,8 @@ class SoundManager {
         osc.stop(now + 0.07);
     }
 
-    // 벽돌 완전 파괴음 (상쾌한 팝 사운드)
-    playBrickBreak(combo = 1) {
+    // 벽돌 완전 파괴음 (상쾌한 팝 사운드 / 클래식 8비트 톤)
+    playBrickBreak(combo = 1, rowIndex = 4) {
         if (this.isMuted) return;
         this.init();
         if (!this.ctx) return;
@@ -86,6 +133,23 @@ class SoundManager {
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
+
+        if (this.isClassicMode) {
+            const clampedRow = Math.max(0, Math.min(7, rowIndex));
+            const classicFreq = 340 + (7 - clampedRow) * 75;
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(classicFreq, now);
+
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.055);
+            return;
+        }
 
         // 콤보에 따라 고음으로 올라감
         const comboPitch = Math.min(combo * 40, 400);
@@ -212,6 +276,23 @@ class SoundManager {
         if (!this.ctx) return;
 
         const now = this.ctx.currentTime;
+        if (this.isClassicMode) {
+            [200, 120].forEach((freq, idx) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const t = now + idx * 0.12;
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.2, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.11);
+            });
+            return;
+        }
+
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
 
@@ -234,6 +315,25 @@ class SoundManager {
         if (this.isMuted) return;
         this.init();
         if (!this.ctx) return;
+
+        if (this.isClassicMode) {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            let t = this.ctx.currentTime;
+            notes.forEach((f) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(f, t);
+                gain.gain.setValueAtTime(0.2, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.08);
+                t += 0.09;
+            });
+            return;
+        }
 
         const melody = [
             { f: 523.25, d: 0.1 }, // C5
@@ -267,6 +367,26 @@ class SoundManager {
         if (this.isMuted) return;
         this.init();
         if (!this.ctx) return;
+
+        if (this.isClassicMode) {
+            const notes = [330, 262, 196];
+            let t = this.ctx.currentTime;
+            notes.forEach((freq, i) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const dur = i === 2 ? 0.35 : 0.14;
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.2, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + dur);
+                t += dur + 0.04;
+            });
+            return;
+        }
 
         const notes = [440, 415.3, 392, 349.2]; // A4, Ab4, G4, F4
         let t = this.ctx.currentTime;

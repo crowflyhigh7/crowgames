@@ -157,6 +157,28 @@ body {
     transform: translateY(-1px);
 }
 
+.mode-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 7px 11px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: inherit;
+}
+
+.mode-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: #ffffff;
+    transform: translateY(-1px);
+}
+
 /* 캔버스 래퍼 */
 .canvas-wrapper {
     position: relative;
@@ -779,5 +801,198 @@ body {
         padding: 8px 12px;
         font-size: 12px;
     }
+}
+
+/* =========================================================
+   1976 순수 흑백 CRT 아케이드 모드 (CLASSIC MODE)
+   ========================================================= */
+
+body.classic-mode {
+    background-color: #000000;
+    background-image: none;
+    color: #ffffff;
+    font-family: 'Courier New', Consolas, monospace;
+}
+
+body.classic-mode .hud-bar,
+body.classic-mode .modal-card,
+body.classic-mode .controls-guide,
+body.classic-mode .leaderboard-toggle-btn,
+body.classic-mode .leaderboard-sidebar,
+body.classic-mode .rank-register-card,
+body.classic-mode .rank-info-box {
+    background: #000000;
+    border: 2px solid #ffffff;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+body.classic-mode .leaderboard-sidebar {
+    background: rgba(0, 0, 0, 0.96);
+    border-top: none;
+    border-bottom: none;
+    border-left: none;
+}
+
+body.classic-mode .sidebar-header,
+body.classic-mode .sidebar-footer {
+    background: #000000;
+    border-color: #ffffff;
+}
+
+body.classic-mode .hud-label,
+body.classic-mode .modal-subtitle,
+body.classic-mode .controls-guide,
+body.classic-mode .sidebar-subtitle,
+body.classic-mode .info-label,
+body.classic-mode .info-value-date,
+body.classic-mode .rank-input-label,
+body.classic-mode .leaderboard-empty,
+body.classic-mode .leaderboard-empty .empty-sub {
+    color: #cccccc;
+}
+
+body.classic-mode .hud-value,
+body.classic-mode .hud-value.highlight,
+body.classic-mode .hud-value.gold,
+body.classic-mode .modal-title,
+body.classic-mode .sidebar-title,
+body.classic-mode .rank-congrats-title,
+body.classic-mode .info-value-score,
+body.classic-mode .col-name,
+body.classic-mode .col-score {
+    color: #ffffff;
+    background: none;
+    -webkit-background-clip: border-box;
+    -webkit-text-fill-color: #ffffff;
+    text-shadow: none;
+}
+
+body.classic-mode .modal-btn,
+body.classic-mode .speed-btn,
+body.classic-mode .sound-btn,
+body.classic-mode .mode-btn,
+body.classic-mode .key-badge,
+body.classic-mode .count-badge,
+body.classic-mode .footer-btn,
+body.classic-mode .sidebar-close-btn,
+body.classic-mode .crowgames-home {
+    background: #000000;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+body.classic-mode .modal-btn:hover,
+body.classic-mode .speed-btn:hover,
+body.classic-mode .sound-btn:hover,
+body.classic-mode .mode-btn:hover,
+body.classic-mode .footer-btn:hover,
+body.classic-mode .sidebar-close-btn:hover,
+body.classic-mode .leaderboard-toggle-btn:hover,
+body.classic-mode .leaderboard-toggle-btn.active,
+body.classic-mode .crowgames-home:hover {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+    box-shadow: none;
+    transform: none;
+}
+
+body.classic-mode .canvas-wrapper {
+    position: relative;
+    border: 3px solid #ffffff;
+    border-radius: 0;
+    background: #000000;
+    box-shadow: none;
+}
+
+body.classic-mode .canvas-wrapper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background:
+        repeating-linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0) 0px,
+            rgba(0, 0, 0, 0) 2px,
+            rgba(0, 0, 0, 0.28) 3px,
+            rgba(0, 0, 0, 0.28) 4px
+        ),
+        radial-gradient(circle at center, transparent 62%, rgba(0, 0, 0, 0.45) 100%);
+}
+
+body.classic-mode .modal-overlay {
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+body.classic-mode .leaderboard-table thead th {
+    background: #000000;
+    color: #ffffff;
+    border-bottom: 2px solid #ffffff;
+}
+
+body.classic-mode .leaderboard-row {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+body.classic-mode .leaderboard-row:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+body.classic-mode .rank-badge.rank-1,
+body.classic-mode .rank-badge.rank-2,
+body.classic-mode .rank-badge.rank-3 {
+    background: #ffffff;
+    color: #000000;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+body.classic-mode .rank-badge.rank-top10,
+body.classic-mode .rank-badge.rank-normal {
+    background: #000000;
+    color: #ffffff;
+    border: 1px solid #ffffff;
+    border-radius: 0;
+}
+
+body.classic-mode .highlighted-row {
+    background: rgba(255, 255, 255, 0.2);
+    animation: none;
+}
+
+body.classic-mode .rank-expect-badge {
+    background: #ffffff;
+    color: #000000;
+    border: 2px solid #ffffff;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+body.classic-mode .rank-input {
+    background: #000000;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+body.classic-mode .rank-input:focus {
+    background: #111111;
+    border-color: #ffffff;
+    box-shadow: none;
+}
+
+body.classic-mode .rank-trophy-anim {
+    display: none;
 }
 

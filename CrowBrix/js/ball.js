@@ -22,6 +22,7 @@ class Ball {
         // 트레일 잔상 배열
         this.trail = [];
         this.maxTrailLength = 12;
+        this.hitTopWallThisFrame = false;
         
         // 시각 효과
         this.color = '#00f2fe';
@@ -79,7 +80,7 @@ class Ball {
         }
     }
 
-    update(dt = 1) {
+    update(dt = 1, isClassic = false) {
         if (this.isStuck) return;
 
         // 파이어볼 타이머
@@ -90,10 +91,14 @@ class Ball {
             }
         }
 
-        // 트레일 저장
-        this.trail.unshift({ x: this.x, y: this.y });
-        if (this.trail.length > this.maxTrailLength) {
-            this.trail.pop();
+        // 트레일 저장 (클래식 모드에서는 미사용)
+        if (!isClassic) {
+            this.trail.unshift({ x: this.x, y: this.y });
+            if (this.trail.length > this.maxTrailLength) {
+                this.trail.pop();
+            }
+        } else if (this.trail.length > 0) {
+            this.trail = [];
         }
 
         // 위치 갱신
@@ -102,7 +107,8 @@ class Ball {
     }
 
     // 벽 충돌 검사 (좌, 우, 상)
-    checkWallCollision(canvasWidth, canvasHeight) {
+    checkWallCollision(canvasWidth, canvasHeight, isClassic = false) {
+        this.hitTopWallThisFrame = false;
         if (this.isStuck) return false;
 
         let bounced = false;
@@ -125,11 +131,14 @@ class Ball {
             this.y = this.radius;
             this.vy = Math.abs(this.vy);
             bounced = true;
+            this.hitTopWallThisFrame = true;
         }
 
         if (bounced) {
-            window.soundManager.playPaddleHit(0);
-            window.particleManager.addSparks(this.x, this.y, '#ffffff', 4);
+            window.soundManager.playWallHit();
+            if (!isClassic) {
+                window.particleManager.addSparks(this.x, this.y, '#ffffff', 4);
+            }
         }
 
         // 바닥에 떨어졌는지 여부 반환
@@ -137,7 +146,7 @@ class Ball {
     }
 
     // 패들과 충돌 검사
-    checkPaddleCollision(paddle) {
+    checkPaddleCollision(paddle, isClassic = false) {
         if (this.isStuck || this.vy <= 0) return false; // 아래로 떨어지는 중일 때만 검사
 
         const closestX = Math.max(paddle.x, Math.min(this.x, paddle.x + paddle.width));
@@ -159,8 +168,10 @@ class Ball {
             const maxBounceAngle = (70 * Math.PI) / 180;
             const bounceAngle = clampedOffset * maxBounceAngle - Math.PI / 2;
 
-            // 랠리 가속: 패들에 튕길 때마다 속도가 점진적으로 증가하여 긴장감 유발
-            this.speed = Math.min(this.maxSpeed, this.speed + 0.15);
+            // 랠리 가속: 네온 모드에서만 패들 반사마다 점진 가속 (클래식 모드는 원작 타격 수/상단 줄 규칙 사용)
+            if (!isClassic) {
+                this.speed = Math.min(this.maxSpeed, this.speed + 0.15);
+            }
 
             this.vx = Math.cos(bounceAngle) * this.speed;
             this.vy = Math.sin(bounceAngle) * this.speed;
@@ -168,14 +179,25 @@ class Ball {
 
             // 효과음 및 시각 효과
             window.soundManager.playPaddleHit(clampedOffset);
-            window.particleManager.addSparks(this.x, paddle.y, '#00f2fe', 8);
+            if (!isClassic) {
+                window.particleManager.addSparks(this.x, paddle.y, '#00f2fe', 8);
+            }
 
             return true;
         }
         return false;
     }
 
-    draw(ctx) {
+    draw(ctx, isClassic = false) {
+        if (isClassic) {
+            const s = Math.round(this.radius * 1.8);
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(Math.round(this.x - s / 2), Math.round(this.y - s / 2), s, s);
+            ctx.restore();
+            return;
+        }
+
         // 색상 결정
         const mainColor = this.isFireball ? '#ff3300' : this.color;
         const glowColor = this.isFireball ? '#ff9900' : this.glowColor;

@@ -39,13 +39,22 @@ class Game {
         this.bricks = [];
         this.stageName = '';
 
+        // 게임 모드 ('neon' | 'classic')
+        const savedMode = localStorage.getItem('crowbrix_mode');
+        this.mode = savedMode === 'classic' ? 'classic' : 'neon';
+
         // 플레이어 지표
         this.score = 0;
-        this.highScore = parseInt(localStorage.getItem('crowbrix_highscore') || '0', 10);
+        this.highScore = parseInt(localStorage.getItem(this.getHighScoreKey()) || '0', 10);
         this.lives = 3;
         this.currentStage = 0;
         this.combo = 0;
         this.comboTimer = 0;
+
+        // 1976 클래식 모드 전용 상태
+        this.classicHits = 0;
+        this.classicSpeedTier = 0;
+        this.classicTopHit = false;
 
         // 특수 효과 상태
         this.hasBottomShield = false;
@@ -56,6 +65,7 @@ class Game {
         // 게임 속도 및 난이도 배율 (기본 1.0x, 빠름 1.25x, 광속 1.5x)
         const savedSpeed = parseFloat(localStorage.getItem('crowbrix_speed_multiplier') || '1.0');
         this.speedMultiplier = [1.0, 1.25, 1.5].includes(savedSpeed) ? savedSpeed : 1.0;
+        this.currentModalHandler = null;
 
         // UI 엘리먼트 캐싱
         this.dom = {
@@ -70,23 +80,101 @@ class Game {
             modalSubtitle: document.getElementById('modalSubtitle'),
             modalBtn: document.getElementById('modalBtn'),
             soundToggle: document.getElementById('soundToggle'),
-            speedToggle: document.getElementById('speedToggle')
+            speedToggle: document.getElementById('speedToggle'),
+            modeToggle: document.getElementById('modeToggle'),
+            launchGuideText: document.getElementById('launchGuideText')
         };
 
         this.initEvents();
-        this.updateHUD();
+        this.applyMode(this.mode, false);
         this.updateSpeedButtonUI();
-        this.showModal('CROW BRIX', '클릭하거나 [SPACE] 키를 눌러 시작하세요!', '게임 시작', () => {
-            this.startGame();
-        });
+        this.showStartModal();
 
         // 메인 루프 시작
         this.lastTime = performance.now();
         requestAnimationFrame((time) => this.gameLoop(time));
     }
 
+    isClassic() {
+        return this.mode === 'classic';
+    }
+
+    getHighScoreKey() {
+        return this.isClassic() ? 'crowbrix_classic_highscore' : 'crowbrix_highscore';
+    }
+
+    showStartModal() {
+        if (this.isClassic()) {
+            this.showModal(
+                'BREAKOUT 1976',
+                '1976 흑백 아케이드 클래식 모드!<br>아이템 없이 실력으로 돌파하세요. (천장 도달 시 패들 축소)',
+                'INSERT COIN / START',
+                () => {
+                    this.startGame();
+                }
+            );
+        } else {
+            this.showModal('CROW BRIX', '클릭하거나 [SPACE] 키를 눌러 시작하세요!', '게임 시작', () => {
+                this.startGame();
+            });
+        }
+    }
+
+    applyMode(mode, resetToStart = false) {
+        this.mode = mode === 'classic' ? 'classic' : 'neon';
+        localStorage.setItem('crowbrix_mode', this.mode);
+
+        document.body.classList.toggle('classic-mode', this.isClassic());
+        window.soundManager.setClassicMode(this.isClassic());
+        if (window.leaderboardManager) {
+            window.leaderboardManager.setMode(this.mode);
+        }
+
+        if (this.dom.modeToggle) {
+            if (this.isClassic()) {
+                this.dom.modeToggle.textContent = '📺 1976 B&W';
+                this.dom.modeToggle.title = '현재: 1976 흑백 클래식 모드 (클릭하여 네온 모드로 전환)';
+            } else {
+                this.dom.modeToggle.textContent = '🌈 NEON';
+                this.dom.modeToggle.title = '현재: 네온 아케이드 모드 (클릭하여 1976 흑백 모드로 전환)';
+            }
+        }
+
+        if (this.dom.launchGuideText) {
+            this.dom.launchGuideText.textContent = this.isClassic() ? '공 발사' : '공 발사 / 레이저';
+        }
+
+        this.highScore = parseInt(localStorage.getItem(this.getHighScoreKey()) || '0', 10);
+
+        if (resetToStart) {
+            this.currentState = this.STATE.START;
+            this.score = 0;
+            this.lives = 3;
+            this.currentStage = 0;
+            this.combo = 0;
+            this.hasBottomShield = false;
+            this.classicHits = 0;
+            this.classicSpeedTier = 0;
+            this.classicTopHit = false;
+            this.paddle.reset();
+            this.bricks = [];
+            this.balls = [];
+            window.itemManager.clear();
+            window.particleManager.clear();
+            this.showStartModal();
+        }
+
+        this.updateHUD();
+        this.updateSpeedButtonUI();
+    }
+
     // 모달 팝업 표시
     showModal(title, subtitle, btnText, callback) {
+        if (this.currentModalHandler) {
+            this.dom.modalBtn.removeEventListener('click', this.currentModalHandler);
+            this.currentModalHandler = null;
+        }
+
         this.dom.modalTitle.textContent = title;
         this.dom.modalSubtitle.innerHTML = subtitle;
         this.dom.modalBtn.textContent = btnText;
@@ -95,8 +183,10 @@ class Game {
         const onClick = () => {
             this.dom.modalOverlay.classList.add('hidden');
             this.dom.modalBtn.removeEventListener('click', onClick);
+            this.currentModalHandler = null;
             if (callback) callback();
         };
+        this.currentModalHandler = onClick;
         this.dom.modalBtn.addEventListener('click', onClick);
     }
 
@@ -118,10 +208,15 @@ class Game {
 
     // 스테이지 로드
     loadStage(stageIndex) {
-        const levelData = window.levelManager.createBricks(stageIndex, this.width);
+        const levelData = this.isClassic()
+            ? window.levelManager.createClassicBricks(stageIndex, this.width)
+            : window.levelManager.createBricks(stageIndex, this.width);
         this.bricks = levelData.bricks;
         this.stageName = levelData.name;
         this.hasBottomShield = false;
+        this.classicHits = 0;
+        this.classicSpeedTier = 0;
+        this.classicTopHit = false;
 
         // 패들 및 공 초기화
         this.paddle.reset();
@@ -135,6 +230,10 @@ class Game {
 
     // 스테이지별 기본 속도 계산 (스테이지가 올라갈수록 공 속도 증가)
     getStageBaseSpeed(stageIndex = this.currentStage) {
+        if (this.isClassic()) {
+            const classicBase = 7.2 + Math.min(stageIndex, 6) * 0.45;
+            return classicBase * (this.speedMultiplier || 1.0);
+        }
         // 스테이지 1: 10.0, 스테이지당 0.8씩 증가 (10.0, 10.8, 11.6, 12.4, 13.2)
         const base = 10.0 + stageIndex * 0.8;
         return base * (this.speedMultiplier || 1.0);
@@ -145,13 +244,23 @@ class Game {
         const speeds = [1.0, 1.25, 1.5];
         const currentIndex = speeds.indexOf(this.speedMultiplier);
         const nextIndex = (currentIndex + 1) % speeds.length;
-        const oldMultiplier = this.speedMultiplier;
         this.speedMultiplier = speeds[nextIndex];
         localStorage.setItem('crowbrix_speed_multiplier', this.speedMultiplier.toString());
         this.updateSpeedButtonUI();
 
         // 현재 활성화된 공 속도 즉시 갱신
         const newStageSpeed = this.getStageBaseSpeed(this.currentStage);
+        if (this.isClassic()) {
+            const tierFactor = [1.0, 1.18, 1.36, 1.54][this.classicSpeedTier] || 1.0;
+            this.balls.forEach(ball => {
+                ball.baseSpeed = newStageSpeed;
+                ball.speed = newStageSpeed * tierFactor;
+                ball.normalizeSpeed();
+            });
+            window.soundManager.playPaddleHit(0);
+            return;
+        }
+
         this.balls.forEach(ball => {
             ball.setBaseSpeed(newStageSpeed);
         });
@@ -174,7 +283,15 @@ class Game {
     updateSpeedButtonUI() {
         if (!this.dom.speedToggle) return;
         const formatted = this.speedMultiplier.toFixed(this.speedMultiplier % 1 === 0 ? 1 : 2);
-        this.dom.speedToggle.textContent = `⚡ ${formatted}x`;
+        this.dom.speedToggle.textContent = this.isClassic() ? `SPD ${formatted}x` : `⚡ ${formatted}x`;
+
+        if (this.isClassic()) {
+            this.dom.speedToggle.style.color = '';
+            this.dom.speedToggle.style.borderColor = '';
+            this.dom.speedToggle.style.boxShadow = '';
+            this.dom.speedToggle.title = `게임 속도: ${formatted}x`;
+            return;
+        }
 
         if (this.speedMultiplier === 1.5) {
             this.dom.speedToggle.style.color = '#ff0055';
@@ -196,6 +313,10 @@ class Game {
 
     resetBalls() {
         this.balls = [];
+        if (this.isClassic()) {
+            this.paddle.restoreClassicWidth();
+            this.classicSpeedTier = 0;
+        }
         const stageSpeed = this.getStageBaseSpeed(this.currentStage);
         const ball = new Ball(this.paddle.x + this.paddle.width / 2, this.paddle.y - 9, 8, stageSpeed);
         ball.stickToPaddle(this.paddle.x, this.paddle.width, this.paddle.y);
@@ -377,6 +498,15 @@ class Game {
                 this.toggleSpeedMultiplier();
             });
         }
+
+        // 모드 전환 버튼 (NEON <-> 1976 CLASSIC)
+        if (this.dom.modeToggle) {
+            this.dom.modeToggle.addEventListener('click', () => {
+                window.soundManager.init();
+                const nextMode = this.isClassic() ? 'neon' : 'classic';
+                this.applyMode(nextMode, true);
+            });
+        }
     }
 
     togglePause() {
@@ -394,6 +524,13 @@ class Game {
     updateHUD() {
         this.dom.score.textContent = this.score.toLocaleString();
         this.dom.highScore.textContent = this.highScore.toLocaleString();
+        if (this.isClassic()) {
+            this.dom.lives.textContent = '■ '.repeat(Math.max(0, this.lives)).trim() || '-';
+            this.dom.stage.textContent = `SCREEN ${this.currentStage + 1}`;
+            this.dom.comboWrapper.style.display = 'none';
+            return;
+        }
+
         this.dom.lives.textContent = '❤️'.repeat(Math.max(0, this.lives));
         this.dom.stage.textContent = `STAGE ${this.currentStage + 1}`;
 
@@ -443,7 +580,7 @@ class Game {
             if (ball.isStuck) {
                 ball.stickToPaddle(this.paddle.x, this.paddle.width, this.paddle.y);
             } else {
-                ball.update(dt);
+                ball.update(dt, this.isClassic());
             }
         }
 
@@ -452,17 +589,19 @@ class Game {
             brick.update(dt);
         }
 
-        // 아이템 갱신
-        window.itemManager.update(this.paddle, this, this.height);
-
-        // 파티클 갱신
-        window.particleManager.update();
+        // 네온 모드 전용 아이템 & 파티클 갱신
+        if (!this.isClassic()) {
+            window.itemManager.update(this.paddle, this, this.height);
+            window.particleManager.update();
+        }
 
         // 공 충돌 검사
         this.handleBallCollisions();
 
-        // 레이저 총알 충돌 검사
-        this.handleLaserCollisions();
+        // 레이저 총알 충돌 검사 (네온 모드 전용)
+        if (!this.isClassic()) {
+            this.handleLaserCollisions();
+        }
 
         // 공 소실 및 바닥 충돌 처리
         this.handleBallLoss();
@@ -473,17 +612,24 @@ class Game {
 
     // 공-벽돌 및 공-패들 충돌 처리
     handleBallCollisions() {
+        const classic = this.isClassic();
         for (let ball of this.balls) {
             if (ball.isStuck) continue;
 
             // 벽 충돌
-            ball.checkWallCollision(this.width, this.height);
+            ball.checkWallCollision(this.width, this.height, classic);
+            if (classic && ball.hitTopWallThisFrame) {
+                this.classicTopHit = true;
+                this.paddle.shrinkClassic();
+            }
 
             // 패들 충돌
-            if (ball.checkPaddleCollision(this.paddle)) {
+            if (ball.checkPaddleCollision(this.paddle, classic)) {
                 // 패들에 닿으면 콤보 리셋
-                this.combo = 0;
-                this.updateHUD();
+                if (!classic) {
+                    this.combo = 0;
+                    this.updateHUD();
+                }
             }
 
             // 벽돌 충돌 (AABB vs 원형 충돌)
@@ -565,6 +711,38 @@ class Game {
 
     // 벽돌 파괴 이벤트 핸들러
     onBrickDestroyed(brick) {
+        if (this.isClassic()) {
+            this.score += brick.points;
+            if (this.score > this.highScore) {
+                this.highScore = this.score;
+                localStorage.setItem(this.getHighScoreKey(), this.highScore.toString());
+            }
+            this.updateHUD();
+            window.soundManager.playBrickBreak(1, brick.rowIndex);
+
+            // 1976 Breakout 가속 규칙 (4타, 12타, 상단 4줄 돌파 시 속도 단계 상승)
+            this.classicHits++;
+            let targetTier = 0;
+            if (brick.rowIndex <= 3) {
+                targetTier = 3;
+            } else if (this.classicHits >= 12) {
+                targetTier = 2;
+            } else if (this.classicHits >= 4) {
+                targetTier = 1;
+            }
+
+            if (targetTier > this.classicSpeedTier) {
+                this.classicSpeedTier = targetTier;
+                const factor = [1.0, 1.18, 1.36, 1.54][targetTier];
+                const newSpeed = this.getStageBaseSpeed(this.currentStage) * factor;
+                this.balls.forEach(b => {
+                    b.speed = newSpeed;
+                    b.normalizeSpeed();
+                });
+            }
+            return;
+        }
+
         this.combo++;
         this.comboTimer = 2.4; // 2.4초 내에 다음 벽돌 파괴 시 콤보 유지
 
@@ -575,7 +753,7 @@ class Game {
 
         if (this.score > this.highScore) {
             this.highScore = this.score;
-            localStorage.setItem('crowbrix_highscore', this.highScore.toString());
+            localStorage.setItem(this.getHighScoreKey(), this.highScore.toString());
         }
 
         this.updateHUD();
@@ -670,6 +848,21 @@ class Game {
         if (remaining.length === 0) {
             this.currentState = this.STATE.STAGE_CLEAR;
             window.soundManager.playStageClear();
+
+            if (this.isClassic()) {
+                this.showModal(
+                    `SCREEN ${this.currentStage + 1} CLEAR!`,
+                    `모든 벽돌을 돌파했습니다!<br>현재 점수: <b>${this.score.toLocaleString()}</b>`,
+                    'NEXT SCREEN',
+                    () => {
+                        this.currentStage++;
+                        this.loadStage(this.currentStage);
+                        this.currentState = this.STATE.PLAYING;
+                    }
+                );
+                return;
+            }
+
             this.triggerScreenShake(6, 20);
 
             if (this.currentStage + 1 < window.levelManager.levels.length) {
@@ -740,8 +933,10 @@ class Game {
     draw() {
         this.ctx.save();
 
-        // 화면 흔들림 적용
-        if (this.shakeTime > 0) {
+        const classic = this.isClassic();
+
+        // 화면 흔들림 적용 (네온 모드 전용)
+        if (!classic && this.shakeTime > 0) {
             const rx = (Math.random() - 0.5) * this.shakeIntensity;
             const ry = (Math.random() - 0.5) * this.shakeIntensity;
             this.ctx.translate(rx, ry);
@@ -750,38 +945,59 @@ class Game {
         // 배경 지우기
         this.ctx.clearRect(0, 0, this.width, this.height);
 
-        // 은은한 배경 사이버 네온 그리드
+        // 배경 렌더링
         this.drawBackground();
 
-        // 바닥 쉴드 표시
-        if (this.hasBottomShield) {
+        // 바닥 쉴드 표시 (네온 모드 전용)
+        if (!classic && this.hasBottomShield) {
             this.drawBottomShield();
         }
 
         // 벽돌 렌더링
         for (let brick of this.bricks) {
-            brick.draw(this.ctx);
+            brick.draw(this.ctx, classic);
         }
 
-        // 아이템 렌더링
-        window.itemManager.draw(this.ctx);
+        // 아이템 렌더링 (네온 모드 전용)
+        if (!classic) {
+            window.itemManager.draw(this.ctx);
+        }
 
         // 패들 렌더링
-        this.paddle.draw(this.ctx);
+        this.paddle.draw(this.ctx, classic);
 
         // 공 렌더링
         for (let ball of this.balls) {
-            ball.draw(this.ctx);
+            ball.draw(this.ctx, classic);
         }
 
-        // 파티클 & 플로팅 텍스트
-        window.particleManager.draw(this.ctx);
+        // 파티클 & 플로팅 텍스트 (네온 모드 전용)
+        if (!classic) {
+            window.particleManager.draw(this.ctx);
+        }
 
         this.ctx.restore();
     }
 
     drawBackground() {
         this.ctx.save();
+        if (this.isClassic()) {
+            this.ctx.fillStyle = '#000000';
+            this.ctx.fillRect(0, 0, this.width, this.height);
+
+            // 1976 아케이드 상/좌/우 흰색 벽 프레임
+            this.ctx.strokeStyle = '#ffffff';
+            this.ctx.lineWidth = 6;
+            this.ctx.beginPath();
+            this.ctx.moveTo(3, this.height);
+            this.ctx.lineTo(3, 3);
+            this.ctx.lineTo(this.width - 3, 3);
+            this.ctx.lineTo(this.width - 3, this.height);
+            this.ctx.stroke();
+            this.ctx.restore();
+            return;
+        }
+
         this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
         this.ctx.lineWidth = 1;
         
