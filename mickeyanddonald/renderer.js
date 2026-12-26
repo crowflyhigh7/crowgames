@@ -634,7 +634,7 @@ class DualScreenRenderer {
 
   // Captain Pip: Cute cartoon fox/cat firefighter on the roof
   drawRoofFirefighter(ctx, col, active, spraying, singed) {
-    const cx = this.colX[col];
+    const cx = this.colX[col] + 14;
     const cy = 44;
     this.withLcdStyle(ctx, active, () => {
       const jump = singed ? -9 : 0;
@@ -742,24 +742,26 @@ class DualScreenRenderer {
 
   // Teardrop water stream & splash droplets
   drawWaterStream(ctx, col, active, phase) {
-    const startX = this.colX[col] - 16;
+    const centerX = this.colX[col];
     const startY = 58;
     this.withLcdStyle(ctx, active, () => {
       const shift = phase ? 12 : 0;
       for (let i = 0; i < 6; i++) {
         const y = startY + i * 26 + shift;
         if (y < 212) {
-          const arcX = startX - Math.sin((i + 1) * 0.25) * 4;
-          this.drawTeardrop(ctx, arcX, y, 4.6, Math.PI);
-          // Secondary smaller droplet beside it
+          const dropX = centerX + (i % 2 === 0 ? -1.5 : 1.5);
+          this.drawTeardrop(ctx, dropX, y, 4.6, Math.PI);
+          // Secondary smaller droplets alternating symmetrically around center
           if (i % 2 === 0 && y + 10 < 212) {
-            this.drawTeardrop(ctx, arcX + 6, y + 10, 3.0, Math.PI);
+            this.drawTeardrop(ctx, centerX + 5.5, y + 10, 3.0, Math.PI);
+          } else if (i % 2 === 1 && y + 10 < 212) {
+            this.drawTeardrop(ctx, centerX - 5.5, y + 10, 3.0, Math.PI);
           }
         }
       }
-      // Animated splash droplets near bottom of top screen
-      this.drawTeardrop(ctx, startX - 6, 206, 2.6, -0.6);
-      this.drawTeardrop(ctx, startX + 7, 205, 2.6, 0.6);
+      // Symmetrical animated splash droplets near bottom of top screen
+      this.drawTeardrop(ctx, centerX - 7, 206, 2.6, -0.6);
+      this.drawTeardrop(ctx, centerX + 7, 206, 2.6, 0.6);
     });
   }
 
