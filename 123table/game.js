@@ -1526,6 +1526,7 @@
         // Ignore storage errors
       }
 
+      rankNicknameInputEl?.blur();
       rankSubmitBtnEl.disabled = true;
       rankSubmitBtnEl.textContent = '등록 중...';
       if (rankSubmitStatusEl) {
@@ -1579,6 +1580,16 @@
   });
   closeRankingBtnEl?.addEventListener('click', () => {
     rankingOverlayEl.hidden = true;
+  });
+  resultOverlayEl?.addEventListener('click', (event) => {
+    if (event.target === resultOverlayEl) {
+      resultOverlayEl.hidden = true;
+    }
+  });
+  rankingOverlayEl?.addEventListener('click', (event) => {
+    if (event.target === rankingOverlayEl) {
+      rankingOverlayEl.hidden = true;
+    }
   });
   refreshRankingBtnEl?.addEventListener('click', fetchRankings);
 
