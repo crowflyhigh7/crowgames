@@ -35,13 +35,15 @@
     pebble: '조약돌 젤리',
     orbs: '유리 구슬',
     mono: '흑백 클래식',
+    'glass-shard': '유리 조각',
+    'glass-orb': '투명 구슬',
   };
 
   const state = {
     size: 5,
     mode: 'classic',
     outline: 'square', // 'square' | 'circle'
-    style: 'gem-grid', // 'gem-grid' | 'crystal' | 'pebble' | 'orbs' | 'mono'
+    style: 'gem-grid', // 'gem-grid' | 'crystal' | 'pebble' | 'orbs' | 'mono' | 'glass-shard' | 'glass-orb'
     hideTrace: false,
     soundEnabled: true,
     status: 'ready', // 'ready' | 'playing' | 'finished'
@@ -541,7 +543,13 @@
   // =========================================================================
   function isSvgBoardMode() {
     if (state.outline === 'circle') return true;
-    return state.style === 'crystal' || state.style === 'pebble' || state.style === 'orbs';
+    return (
+      state.style === 'crystal' ||
+      state.style === 'pebble' ||
+      state.style === 'orbs' ||
+      state.style === 'glass-shard' ||
+      state.style === 'glass-orb'
+    );
   }
 
   function buildPuzzle() {
@@ -612,7 +620,7 @@
 
     if (isSvgBoardMode()) {
       const rawShapes =
-        state.style === 'orbs'
+        state.style === 'orbs' || state.style === 'glass-orb'
           ? generateRandomOrbs(total, state.outline)
           : generateRandomVoronoi(total, state.outline);
       state.shapes = rawShapes.map((shape) => {
@@ -656,6 +664,18 @@
   function buildSvgDefs(svg) {
     const defs = createSvgEl('defs');
 
+    // Luminous deep-glass tray background for transparent glass styles
+    const glassTray = createSvgEl('radialGradient', {
+      id: 'glass-tray-bg',
+      cx: '45%',
+      cy: '40%',
+      r: '72%',
+    });
+    glassTray.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#182b49' }));
+    glassTray.appendChild(createSvgEl('stop', { offset: '55%', 'stop-color': '#0d1930' }));
+    glassTray.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#070c18' }));
+    defs.appendChild(glassTray);
+
     Object.entries(GEM_DEFS).forEach(([id, g]) => {
       const lin = createSvgEl('linearGradient', {
         id: `grad-${id}`,
@@ -680,6 +700,43 @@
       rad.appendChild(createSvgEl('stop', { offset: '68%', 'stop-color': g.mid }));
       rad.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': g.bot }));
       defs.appendChild(rad);
+
+      // Transparent Glass Shard gradient (clear see-through center, tinted prism edges)
+      const gShard = createSvgEl('linearGradient', {
+        id: `glass-shard-${id}`,
+        x1: '10%',
+        y1: '5%',
+        x2: '90%',
+        y2: '95%',
+      });
+      gShard.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': g.top, 'stop-opacity': '0.32' }));
+      gShard.appendChild(createSvgEl('stop', { offset: '50%', 'stop-color': g.mid, 'stop-opacity': '0.10' }));
+      gShard.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': g.top, 'stop-opacity': '0.26' }));
+      defs.appendChild(gShard);
+
+      // Transparent Fresnel Glass Orb gradient (clear center, luminous rim)
+      const gOrb = createSvgEl('radialGradient', {
+        id: `glass-orb-${id}`,
+        cx: '50%',
+        cy: '50%',
+        r: '50%',
+      });
+      gOrb.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.04' }));
+      gOrb.appendChild(createSvgEl('stop', { offset: '56%', 'stop-color': g.mid, 'stop-opacity': '0.08' }));
+      gOrb.appendChild(createSvgEl('stop', { offset: '86%', 'stop-color': g.top, 'stop-opacity': '0.42' }));
+      gOrb.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0.72' }));
+      defs.appendChild(gOrb);
+
+      // Refracted internal caustic glow
+      const gCaustic = createSvgEl('radialGradient', {
+        id: `glass-caustic-${id}`,
+        cx: '50%',
+        cy: '50%',
+        r: '50%',
+      });
+      gCaustic.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': g.top, 'stop-opacity': '0.52' }));
+      gCaustic.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': g.top, 'stop-opacity': '0' }));
+      defs.appendChild(gCaustic);
     });
 
     const gloss = createSvgEl('linearGradient', {
@@ -693,6 +750,18 @@
     gloss.appendChild(createSvgEl('stop', { offset: '65%', 'stop-color': '#ffffff', 'stop-opacity': '0.06' }));
     gloss.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0' }));
     defs.appendChild(gloss);
+
+    const glassSheen = createSvgEl('linearGradient', {
+      id: 'glass-sheen',
+      x1: '0%',
+      y1: '0%',
+      x2: '100%',
+      y2: '100%',
+    });
+    glassSheen.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.48' }));
+    glassSheen.appendChild(createSvgEl('stop', { offset: '55%', 'stop-color': '#ffffff', 'stop-opacity': '0.06' }));
+    glassSheen.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0' }));
+    defs.appendChild(glassSheen);
 
     svg.appendChild(defs);
   }
@@ -755,39 +824,124 @@
       cy = shape.y;
       fontSize = Math.max(9.5, Math.min(baseFont * 1.05, shape.r * 0.92));
 
-      nodes.push(
-        createSvgEl('circle', {
-          cx: cx.toFixed(1),
-          cy: (cy + 2.5).toFixed(1),
-          r: shape.r.toFixed(1),
-          fill: gemDef.edge,
-        }),
-      );
-      nodes.push(
-        createSvgEl('circle', {
-          cx: cx.toFixed(1),
-          cy: cy.toFixed(1),
-          r: shape.r.toFixed(1),
-          fill: `url(#orb-${tile.gem})`,
-          stroke: 'rgba(255, 255, 255, 0.45)',
-          'stroke-width': 1.2,
-        }),
-      );
-      nodes.push(
-        createSvgEl('ellipse', {
-          cx: (cx - shape.r * 0.22).toFixed(1),
-          cy: (cy - shape.r * 0.34).toFixed(1),
-          rx: (shape.r * 0.42).toFixed(1),
-          ry: (shape.r * 0.22).toFixed(1),
-          fill: 'rgba(255, 255, 255, 0.46)',
-          'pointer-events': 'none',
-        }),
-      );
+      if (state.style === 'glass-orb') {
+        nodes.push(
+          createSvgEl('circle', {
+            cx: cx.toFixed(1),
+            cy: (cy + 2.5).toFixed(1),
+            r: shape.r.toFixed(1),
+            fill: 'rgba(0, 0, 0, 0.36)',
+          }),
+        );
+        nodes.push(
+          createSvgEl('circle', {
+            cx: cx.toFixed(1),
+            cy: cy.toFixed(1),
+            r: shape.r.toFixed(1),
+            fill: `url(#glass-orb-${tile.gem})`,
+            stroke: 'rgba(255, 255, 255, 0.7)',
+            'stroke-width': 1.1,
+          }),
+        );
+        nodes.push(
+          createSvgEl('ellipse', {
+            cx: (cx + shape.r * 0.16).toFixed(1),
+            cy: (cy + shape.r * 0.32).toFixed(1),
+            rx: (shape.r * 0.44).toFixed(1),
+            ry: (shape.r * 0.24).toFixed(1),
+            fill: `url(#glass-caustic-${tile.gem})`,
+            'pointer-events': 'none',
+          }),
+        );
+        nodes.push(
+          createSvgEl('ellipse', {
+            cx: (cx - shape.r * 0.28).toFixed(1),
+            cy: (cy - shape.r * 0.36).toFixed(1),
+            rx: (shape.r * 0.36).toFixed(1),
+            ry: (shape.r * 0.17).toFixed(1),
+            transform: `rotate(-24 ${(cx - shape.r * 0.28).toFixed(1)} ${(cy - shape.r * 0.36).toFixed(1)})`,
+            fill: 'rgba(255, 255, 255, 0.78)',
+            'pointer-events': 'none',
+          }),
+        );
+      } else {
+        nodes.push(
+          createSvgEl('circle', {
+            cx: cx.toFixed(1),
+            cy: (cy + 2.5).toFixed(1),
+            r: shape.r.toFixed(1),
+            fill: gemDef.edge,
+          }),
+        );
+        nodes.push(
+          createSvgEl('circle', {
+            cx: cx.toFixed(1),
+            cy: cy.toFixed(1),
+            r: shape.r.toFixed(1),
+            fill: `url(#orb-${tile.gem})`,
+            stroke: 'rgba(255, 255, 255, 0.45)',
+            'stroke-width': 1.2,
+          }),
+        );
+        nodes.push(
+          createSvgEl('ellipse', {
+            cx: (cx - shape.r * 0.22).toFixed(1),
+            cy: (cy - shape.r * 0.34).toFixed(1),
+            rx: (shape.r * 0.42).toFixed(1),
+            ry: (shape.r * 0.22).toFixed(1),
+            fill: 'rgba(255, 255, 255, 0.46)',
+            'pointer-events': 'none',
+          }),
+        );
+      }
     } else {
       const poly = shape.poly;
       const insetPx = state.size >= 8 ? 1.4 : 2.1;
 
-      if (state.style === 'pebble') {
+      if (state.style === 'glass-shard') {
+        const inset = insetPolygon(poly, insetPx);
+        const shadow = inset.map((p) => ({ x: p.x, y: p.y + 2 }));
+        const innerRim = scalePolygon(inset, 0.85);
+        const c = polygonCentroid(inset);
+        cx = c.x;
+        cy = c.y;
+
+        nodes.push(
+          createSvgEl('polygon', {
+            points: polyToPointsAttr(shadow),
+            fill: 'rgba(0, 0, 0, 0.32)',
+            'pointer-events': 'none',
+          }),
+        );
+        nodes.push(
+          createSvgEl('polygon', {
+            points: polyToPointsAttr(inset),
+            fill: `url(#glass-shard-${tile.gem})`,
+            stroke: 'rgba(255, 255, 255, 0.72)',
+            'stroke-width': state.size >= 8 ? 1 : 1.35,
+            'stroke-linejoin': 'round',
+          }),
+        );
+        if (inset.length >= 3) {
+          const facet = [inset[0], inset[1], inset[Math.floor(inset.length / 2)]];
+          nodes.push(
+            createSvgEl('polygon', {
+              points: polyToPointsAttr(facet),
+              fill: 'url(#glass-sheen)',
+              'pointer-events': 'none',
+            }),
+          );
+        }
+        nodes.push(
+          createSvgEl('polygon', {
+            points: polyToPointsAttr(innerRim),
+            fill: 'none',
+            stroke: 'rgba(255, 255, 255, 0.22)',
+            'stroke-width': 0.8,
+            'pointer-events': 'none',
+          }),
+        );
+      } else if (state.style === 'pebble') {
         const pebble = scalePolygon(poly, state.size >= 8 ? 0.91 : 0.88);
         const shadow = pebble.map((p) => ({ x: p.x, y: p.y + 3 }));
         const shine = scalePolygon(pebble, 0.72).map((p) => ({ x: p.x, y: p.y - 2 }));
@@ -891,8 +1045,14 @@
 
     buildSvgDefs(svg);
 
+    const isGlassStyle = state.style === 'glass-shard' || state.style === 'glass-orb';
+    const frameFill = isGlassStyle ? 'url(#glass-tray-bg)' : '#080c19';
     const frameStroke =
-      state.style === 'mono' ? 'rgba(203, 213, 225, 0.4)' : 'rgba(234, 179, 8, 0.5)';
+      state.style === 'mono'
+        ? 'rgba(203, 213, 225, 0.4)'
+        : isGlassStyle
+          ? 'rgba(186, 230, 253, 0.55)'
+          : 'rgba(234, 179, 8, 0.5)';
 
     if (state.outline === 'square') {
       svg.appendChild(
@@ -902,7 +1062,7 @@
           width: 380,
           height: 380,
           rx: 20,
-          fill: '#080c19',
+          fill: frameFill,
           stroke: frameStroke,
           'stroke-width': 3,
         }),
@@ -913,7 +1073,7 @@
           cx: 200,
           cy: 200,
           r: 190,
-          fill: '#080c19',
+          fill: frameFill,
           stroke: frameStroke,
           'stroke-width': 3,
         }),
@@ -1162,7 +1322,7 @@
     }
 
     const baseFont = getSvgFontSize();
-    const isOrbs = state.style === 'orbs';
+    const isOrbs = state.style === 'orbs' || state.style === 'glass-orb';
 
     state.tiles.forEach((tile, index) => {
       const g = pieces[index];

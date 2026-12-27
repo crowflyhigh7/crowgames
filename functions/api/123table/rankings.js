@@ -1,6 +1,6 @@
 const MODES = new Set(['classic', 'reverse', 'alternating', 'shuffle']);
 const OUTLINES = new Set(['square', 'circle']);
-const STYLES = new Set(['gem-grid', 'crystal', 'pebble', 'orbs', 'mono']);
+const STYLES = new Set(['gem-grid', 'crystal', 'pebble', 'orbs', 'mono', 'glass-shard', 'glass-orb']);
 const PENALTY_MS = 1000;
 
 function jsonResponse(payload, status = 200) {

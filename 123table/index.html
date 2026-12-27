@@ -9,8 +9,8 @@
     />
     <title>123table — Schulte Table | CrowGames</title>
     <link rel="stylesheet" href="../shared/game-nav.css" />
-    <link rel="stylesheet" href="./styles.css?v=20261227b" />
-    <script src="./game.js?v=20261227b" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=20261227c" />
+    <script src="./game.js?v=20261227c" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -200,6 +200,47 @@
                   <rect x="19" y="4" width="13" height="13" rx="3" fill="#1e2433" stroke="rgba(148,163,184,0.45)" stroke-width="0.8" />
                   <rect x="4" y="19" width="13" height="13" rx="3" fill="#1e2433" stroke="rgba(148,163,184,0.45)" stroke-width="0.8" />
                   <rect x="19" y="19" width="13" height="13" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="0.8" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="style-btn"
+                data-style="glass-shard"
+                aria-pressed="false"
+                aria-label="투명 유리 조각"
+                title="투명 유리 조각"
+              >
+                <svg class="style-thumb" viewBox="0 0 36 36" aria-hidden="true">
+                  <rect x="1" y="1" width="34" height="34" rx="6" fill="#0d1b2a" stroke="rgba(186,230,253,0.65)" stroke-width="1.2" />
+                  <polygon points="3.5,3.5 19,3.5 15,17 3.5,14" fill="rgba(125,211,252,0.22)" stroke="rgba(255,255,255,0.8)" stroke-width="0.9" />
+                  <polygon points="3.5,3.5 19,3.5 15,17" fill="rgba(255,255,255,0.2)" />
+                  <polygon points="20.5,3.5 32.5,3.5 32.5,19 16.5,16.5" fill="rgba(244,114,182,0.2)" stroke="rgba(255,255,255,0.8)" stroke-width="0.9" />
+                  <polygon points="3.5,15.5 15,18.5 18.5,32.5 3.5,32.5" fill="rgba(110,231,183,0.2)" stroke="rgba(255,255,255,0.8)" stroke-width="0.9" />
+                  <polygon points="16.5,18 32.5,20.5 32.5,32.5 20,32.5" fill="rgba(232,121,249,0.2)" stroke="rgba(255,255,255,0.8)" stroke-width="0.9" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="style-btn"
+                data-style="glass-orb"
+                aria-pressed="false"
+                aria-label="투명 유리 구슬"
+                title="투명 유리 구슬"
+              >
+                <svg class="style-thumb" viewBox="0 0 36 36" aria-hidden="true">
+                  <rect x="1" y="1" width="34" height="34" rx="6" fill="#0d1b2a" stroke="rgba(186,230,253,0.65)" stroke-width="1.2" />
+                  <circle cx="10.5" cy="10.5" r="5.8" fill="rgba(125,211,252,0.12)" stroke="rgba(224,242,254,0.85)" stroke-width="1" />
+                  <ellipse cx="8.6" cy="8.2" rx="2.1" ry="1.1" fill="rgba(255,255,255,0.8)" />
+                  <circle cx="25" cy="10" r="5.3" fill="rgba(244,114,182,0.12)" stroke="rgba(252,231,243,0.85)" stroke-width="1" />
+                  <ellipse cx="23.2" cy="7.9" rx="1.9" ry="1" fill="rgba(255,255,255,0.8)" />
+                  <circle cx="18" cy="18.5" r="4.8" fill="rgba(110,231,183,0.12)" stroke="rgba(209,250,229,0.85)" stroke-width="1" />
+                  <ellipse cx="16.4" cy="16.6" rx="1.7" ry="0.9" fill="rgba(255,255,255,0.8)" />
+                  <circle cx="10" cy="26" r="5.3" fill="rgba(232,121,249,0.12)" stroke="rgba(250,232,255,0.85)" stroke-width="1" />
+                  <ellipse cx="8.3" cy="23.9" rx="1.9" ry="1" fill="rgba(255,255,255,0.8)" />
+                  <circle cx="25.5" cy="25.5" r="5.8" fill="rgba(253,224,71,0.12)" stroke="rgba(254,249,195,0.85)" stroke-width="1" />
+                  <ellipse cx="23.6" cy="23.2" rx="2.1" ry="1.1" fill="rgba(255,255,255,0.8)" />
                 </svg>
               </button>
             </div>
@@ -395,6 +436,8 @@
           <button type="button" class="filter-chip" data-style="pebble" aria-pressed="false">조약돌 젤리</button>
           <button type="button" class="filter-chip" data-style="orbs" aria-pressed="false">유리 구슬</button>
           <button type="button" class="filter-chip" data-style="mono" aria-pressed="false">흑백</button>
+          <button type="button" class="filter-chip" data-style="glass-shard" aria-pressed="false">유리 조각</button>
+          <button type="button" class="filter-chip" data-style="glass-orb" aria-pressed="false">투명 구슬</button>
         </div>
 
         <div class="ranking-table-wrap">
