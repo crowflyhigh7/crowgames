@@ -892,9 +892,9 @@ button:focus-visible,
 }
 
 .svg-piece-label.is-glass-ink {
-  fill: #0b2244;
-  stroke: rgba(255, 255, 255, 0.84);
-  stroke-width: 2.6px;
+  fill: #0a2540;
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 1.9px;
 }
 
 .svg-piece-label.is-glass-red {

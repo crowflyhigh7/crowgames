@@ -664,6 +664,41 @@
   function buildSvgDefs(svg) {
     const defs = createSvgEl('defs');
 
+    // Optical blur filters for soft cast shadows and glowing caustic spots
+    const shadowBlur = createSvgEl('filter', {
+      id: 'glass-shadow-blur',
+      x: '-30%',
+      y: '-30%',
+      width: '160%',
+      height: '160%',
+    });
+    shadowBlur.appendChild(createSvgEl('feGaussianBlur', { stdDeviation: '1.2' }));
+    defs.appendChild(shadowBlur);
+
+    const causticBlur = createSvgEl('filter', {
+      id: 'glass-caustic-blur',
+      x: '-40%',
+      y: '-40%',
+      width: '180%',
+      height: '180%',
+    });
+    causticBlur.appendChild(createSvgEl('feGaussianBlur', { stdDeviation: '1.6' }));
+    defs.appendChild(causticBlur);
+
+    // Directional rim stroke so top-left blends with sky and bottom-right shows dark refraction
+    const rimStroke = createSvgEl('linearGradient', {
+      id: 'glass-rim-stroke',
+      x1: '15%',
+      y1: '10%',
+      x2: '85%',
+      y2: '90%',
+    });
+    rimStroke.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.86' }));
+    rimStroke.appendChild(createSvgEl('stop', { offset: '45%', 'stop-color': '#6495cd', 'stop-opacity': '0.42' }));
+    rimStroke.appendChild(createSvgEl('stop', { offset: '85%', 'stop-color': '#0f294e', 'stop-opacity': '0.80' }));
+    rimStroke.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#7dc3fc', 'stop-opacity': '0.65' }));
+    defs.appendChild(rimStroke);
+
     // Sunlit sky-blue to porcelain-white backdrop for realistic optical glass
     const glassTray = createSvgEl('linearGradient', {
       id: 'glass-tray-bg',
@@ -677,16 +712,17 @@
     glassTray.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#f4faff' }));
     defs.appendChild(glassTray);
 
-    // Optical cast shadow under glass spheres
+    // High-contrast optical cast shadow under glass spheres
     const castShadow = createSvgEl('radialGradient', {
       id: 'glass-cast-shadow',
       cx: '48%',
       cy: '48%',
       r: '52%',
     });
-    castShadow.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#0f2a52', 'stop-opacity': '0.58' }));
-    castShadow.appendChild(createSvgEl('stop', { offset: '62%', 'stop-color': '#143460', 'stop-opacity': '0.42' }));
-    castShadow.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#143460', 'stop-opacity': '0' }));
+    castShadow.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#0b2244', 'stop-opacity': '0.78' }));
+    castShadow.appendChild(createSvgEl('stop', { offset: '68%', 'stop-color': '#133666', 'stop-opacity': '0.60' }));
+    castShadow.appendChild(createSvgEl('stop', { offset: '92%', 'stop-color': '#1e4b85', 'stop-opacity': '0.18' }));
+    castShadow.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#1e4b85', 'stop-opacity': '0' }));
     defs.appendChild(castShadow);
 
     // Focused white caustic hotspot inside the shadow
@@ -701,19 +737,32 @@
     causticSpot.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0' }));
     defs.appendChild(causticSpot);
 
-    // Clear optical glass sphere body
+    // Clear optical glass sphere body with ultra-clear center & crisp Fresnel ring
     const clearBody = createSvgEl('radialGradient', {
       id: 'glass-clear-body',
-      cx: '38%',
-      cy: '32%',
-      r: '66%',
+      cx: '34%',
+      cy: '28%',
+      r: '70%',
     });
-    clearBody.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.72' }));
-    clearBody.appendChild(createSvgEl('stop', { offset: '42%', 'stop-color': '#dcf0ff', 'stop-opacity': '0.32' }));
-    clearBody.appendChild(createSvgEl('stop', { offset: '78%', 'stop-color': '#93c5fd', 'stop-opacity': '0.42' }));
-    clearBody.appendChild(createSvgEl('stop', { offset: '94%', 'stop-color': '#1e4073', 'stop-opacity': '0.36' }));
-    clearBody.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0.65' }));
+    clearBody.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.82' }));
+    clearBody.appendChild(createSvgEl('stop', { offset: '38%', 'stop-color': '#e8f6ff', 'stop-opacity': '0.22' }));
+    clearBody.appendChild(createSvgEl('stop', { offset: '72%', 'stop-color': '#93c5fd', 'stop-opacity': '0.30' }));
+    clearBody.appendChild(createSvgEl('stop', { offset: '90%', 'stop-color': '#14386c', 'stop-opacity': '0.44' }));
+    clearBody.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0.78' }));
     defs.appendChild(clearBody);
+
+    // High-contrast lower internal total-internal-reflection crescent
+    const innerDark = createSvgEl('linearGradient', {
+      id: 'glass-inner-dark',
+      x1: '0%',
+      y1: '0%',
+      x2: '0%',
+      y2: '100%',
+    });
+    innerDark.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#0a1e3e', 'stop-opacity': '0.78' }));
+    innerDark.appendChild(createSvgEl('stop', { offset: '55%', 'stop-color': '#0e2a54', 'stop-opacity': '0.32' }));
+    innerDark.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0.90' }));
+    defs.appendChild(innerDark);
 
     // Red/Blue clear tinted glass for alternating mode
     const tintRed = createSvgEl('radialGradient', {
@@ -923,70 +972,97 @@
               : 'url(#glass-tint-blue)'
             : 'url(#glass-clear-body)';
 
-        // 1. Angled cast shadow on bright surface
+        // 1. Bold angled cast shadow with soft blur
         nodes.push(
           createSvgEl('ellipse', {
-            cx: (cx + r * 0.28).toFixed(1),
-            cy: (cy + r * 0.38).toFixed(1),
-            rx: (r * 1.02).toFixed(1),
-            ry: (r * 0.62).toFixed(1),
+            cx: (cx + r * 0.36).toFixed(1),
+            cy: (cy + r * 0.42).toFixed(1),
+            rx: (r * 0.88).toFixed(1),
+            ry: (r * 0.54).toFixed(1),
             fill: 'url(#glass-cast-shadow)',
+            filter: 'url(#glass-shadow-blur)',
             'pointer-events': 'none',
           }),
         );
-        // 2. Focused white caustic hotspot inside shadow
+        // 2. Blazing white caustic focal spot inside the shadow
         nodes.push(
           createSvgEl('ellipse', {
-            cx: (cx + r * 0.22).toFixed(1),
-            cy: (cy + r * 0.50).toFixed(1),
-            rx: (r * 0.44).toFixed(1),
-            ry: (r * 0.22).toFixed(1),
+            cx: (cx + r * 0.30).toFixed(1),
+            cy: (cy + r * 0.52).toFixed(1),
+            rx: (r * 0.36).toFixed(1),
+            ry: (r * 0.19).toFixed(1),
             fill: 'url(#glass-caustic-spot)',
+            filter: 'url(#glass-caustic-blur)',
             'pointer-events': 'none',
           }),
         );
-        // 3. Main clear glass sphere
+        nodes.push(
+          createSvgEl('ellipse', {
+            cx: (cx + r * 0.30).toFixed(1),
+            cy: (cy + r * 0.52).toFixed(1),
+            rx: (r * 0.16).toFixed(1),
+            ry: (r * 0.09).toFixed(1),
+            fill: '#ffffff',
+            opacity: '0.95',
+            'pointer-events': 'none',
+          }),
+        );
+        // 3. Main clear glass sphere with directional rim stroke
         nodes.push(
           createSvgEl('circle', {
             cx: cx.toFixed(1),
             cy: cy.toFixed(1),
             r: r.toFixed(1),
             fill: bodyFill,
-            stroke: 'rgba(30, 58, 102, 0.52)',
-            'stroke-width': 1.1,
+            stroke: 'url(#glass-rim-stroke)',
+            'stroke-width': 1.25,
           }),
         );
-        // 4. Lower internal refractive crescent
-        const x1 = (cx - r * 0.78).toFixed(1);
-        const y1 = (cy + r * 0.34).toFixed(1);
-        const x2 = (cx + r * 0.78).toFixed(1);
-        const y2 = (cy + r * 0.34).toFixed(1);
+        // 4. Crisp lower internal refraction crescent + luminous sky-bounce arc
+        const x1 = (cx - r * 0.80).toFixed(1);
+        const y1 = (cy + r * 0.32).toFixed(1);
+        const x2 = (cx + r * 0.80).toFixed(1);
+        const y2 = (cy + r * 0.32).toFixed(1);
         nodes.push(
           createSvgEl('path', {
-            d: `M ${x1} ${y1} Q ${cx.toFixed(1)} ${(cy + r * 0.72).toFixed(1)} ${x2} ${y2} A ${(r * 0.86).toFixed(1)} ${(r * 0.86).toFixed(1)} 0 0 1 ${x1} ${y1} Z`,
-            fill: 'url(#glass-refracted-arc)',
-            opacity: '0.78',
+            d: `M ${x1} ${y1} Q ${cx.toFixed(1)} ${(cy + r * 0.68).toFixed(1)} ${x2} ${y2} A ${(r * 0.88).toFixed(1)} ${(r * 0.88).toFixed(1)} 0 0 1 ${x1} ${y1} Z`,
+            fill: 'url(#glass-inner-dark)',
+            opacity: '0.88',
             'pointer-events': 'none',
           }),
         );
-        // 5. Top-left rim sky reflection
         nodes.push(
           createSvgEl('path', {
-            d: `M ${(cx - r * 0.65).toFixed(1)} ${(cy - r * 0.35).toFixed(1)} A ${(r * 0.76).toFixed(1)} ${(r * 0.76).toFixed(1)} 0 0 1 ${(cx + r * 0.35).toFixed(1)} ${(cy - r * 0.68).toFixed(1)}`,
+            d: `M ${(cx - r * 0.55).toFixed(1)} ${(cy + r * 0.68).toFixed(1)} A ${(r * 0.88).toFixed(1)} ${(r * 0.88).toFixed(1)} 0 0 0 ${(cx + r * 0.55).toFixed(1)} ${(cy + r * 0.68).toFixed(1)}`,
             fill: 'none',
-            stroke: 'rgba(255, 255, 255, 0.65)',
-            'stroke-width': Math.max(1.1, r * 0.08).toFixed(1),
+            stroke: 'rgba(255, 255, 255, 0.88)',
+            'stroke-width': Math.max(0.9, r * 0.05).toFixed(1),
             'stroke-linecap': 'round',
             'pointer-events': 'none',
           }),
         );
-        // 6. Crisp pinpoint specular glint
+        // 5. Studio softbox specular glint + tiny secondary dot
+        const specX = (cx - r * 0.32).toFixed(1);
+        const specY = (cy - r * 0.34).toFixed(1);
+        nodes.push(
+          createSvgEl('ellipse', {
+            cx: specX,
+            cy: specY,
+            rx: Math.max(2.2, r * 0.20).toFixed(1),
+            ry: Math.max(1.2, r * 0.11).toFixed(1),
+            transform: `rotate(-35 ${specX} ${specY})`,
+            fill: '#ffffff',
+            opacity: '0.94',
+            'pointer-events': 'none',
+          }),
+        );
         nodes.push(
           createSvgEl('circle', {
-            cx: (cx - r * 0.32).toFixed(1),
-            cy: (cy - r * 0.34).toFixed(1),
-            r: Math.max(1.8, r * 0.14).toFixed(1),
+            cx: (cx - r * 0.14).toFixed(1),
+            cy: (cy - r * 0.48).toFixed(1),
+            r: Math.max(1.1, r * 0.065).toFixed(1),
             fill: '#ffffff',
+            opacity: '0.85',
             'pointer-events': 'none',
           }),
         );
@@ -1042,7 +1118,8 @@
         nodes.push(
           createSvgEl('polygon', {
             points: polyToPointsAttr(shadow),
-            fill: 'rgba(15, 42, 82, 0.28)',
+            fill: 'rgba(11, 34, 68, 0.36)',
+            filter: 'url(#glass-shadow-blur)',
             'pointer-events': 'none',
           }),
         );
@@ -1050,8 +1127,8 @@
           createSvgEl('polygon', {
             points: polyToPointsAttr(inset),
             fill: shardFill,
-            stroke: 'rgba(30, 64, 115, 0.48)',
-            'stroke-width': state.size >= 8 ? 0.9 : 1.2,
+            stroke: 'url(#glass-rim-stroke)',
+            'stroke-width': state.size >= 8 ? 1 : 1.35,
             'stroke-linejoin': 'round',
           }),
         );
@@ -1069,7 +1146,7 @@
           createSvgEl('polygon', {
             points: polyToPointsAttr(innerRim),
             fill: 'none',
-            stroke: 'rgba(255, 255, 255, 0.82)',
+            stroke: 'rgba(255, 255, 255, 0.88)',
             'stroke-width': 1,
             'pointer-events': 'none',
           }),
