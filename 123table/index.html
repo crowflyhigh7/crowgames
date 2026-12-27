@@ -9,8 +9,8 @@
     />
     <title>123table — Schulte Table | CrowGames</title>
     <link rel="stylesheet" href="../shared/game-nav.css" />
-    <link rel="stylesheet" href="./styles.css?v=20261227e" />
-    <script src="./game.js?v=20261227e" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=20261227f" />
+    <script src="./game.js?v=20261227f" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -40,8 +40,18 @@
           </button>
           <button
             type="button"
+            id="mobile-settings-btn"
+            class="action-btn mobile-only"
+            aria-expanded="false"
+            aria-controls="controls-panel"
+            title="게임 설정 열기"
+          >
+            설정
+          </button>
+          <button
+            type="button"
             id="sound-toggle"
-            class="action-btn is-active"
+            class="action-btn is-active desktop-only"
             aria-pressed="true"
             title="효과음 켜기/끄기"
           >
@@ -50,7 +60,7 @@
           <button
             type="button"
             id="trace-toggle"
-            class="action-btn"
+            class="action-btn desktop-only"
             aria-pressed="false"
             title="정답을 눌러도 타일 흔적을 남기지 않는 하드코어 옵션"
           >
@@ -67,7 +77,26 @@
         </div>
       </header>
 
-      <section class="controls-panel" aria-label="게임 설정">
+      <button
+        type="button"
+        id="mobile-summary-bar"
+        class="mobile-summary-bar mobile-only"
+        aria-expanded="false"
+        aria-controls="controls-panel"
+      >
+        <span id="mobile-summary-text" class="mobile-summary-text">오름차순 · 정사각 · 5×5 · 클래식 젬</span>
+        <span class="mobile-summary-cta">설정 변경 ▾</span>
+      </button>
+
+      <div id="settings-backdrop" class="settings-backdrop" hidden></div>
+
+      <section id="controls-panel" class="controls-panel" aria-label="게임 설정">
+        <div class="settings-sheet-header">
+          <h2>게임 설정</h2>
+          <button type="button" id="close-settings-btn" class="action-btn action-btn--primary">
+            완료
+          </button>
+        </div>
         <div class="controls-row controls-row--top">
           <div class="control-group">
             <span class="control-label">모드</span>
@@ -265,6 +294,15 @@
             </div>
           </div>
         </div>
+
+        <div class="mobile-sheet-toggles">
+          <button type="button" id="mobile-sound-toggle" class="action-btn is-active" aria-pressed="true">
+            효과음 ON
+          </button>
+          <button type="button" id="mobile-trace-toggle" class="action-btn" aria-pressed="false">
+            흔적 숨김
+          </button>
+        </div>
       </section>
 
       <section class="hud-strip" aria-label="게임 상태">
@@ -292,7 +330,7 @@
           <span class="penalty-pop" id="penalty-pop" aria-hidden="true">+1.0s</span>
         </div>
 
-        <div class="hud-card">
+        <div class="hud-card hud-card--best">
           <span class="hud-label">최고 기록</span>
           <span class="hud-value tabular" id="best-value">--.--s</span>
         </div>

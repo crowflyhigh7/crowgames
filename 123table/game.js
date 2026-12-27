@@ -68,6 +68,15 @@
   const traceToggleEl = document.getElementById('trace-toggle');
   const resetBtnEl = document.getElementById('reset-btn');
 
+  const controlsPanelEl = document.getElementById('controls-panel');
+  const settingsBackdropEl = document.getElementById('settings-backdrop');
+  const mobileSettingsBtnEl = document.getElementById('mobile-settings-btn');
+  const mobileSummaryBarEl = document.getElementById('mobile-summary-bar');
+  const mobileSummaryTextEl = document.getElementById('mobile-summary-text');
+  const closeSettingsBtnEl = document.getElementById('close-settings-btn');
+  const mobileSoundToggleEl = document.getElementById('mobile-sound-toggle');
+  const mobileTraceToggleEl = document.getElementById('mobile-trace-toggle');
+
   const targetGemEl = document.getElementById('target-gem');
   const targetColorLabelEl = document.getElementById('target-color-label');
   const timerValueEl = document.getElementById('timer-value');
@@ -1735,6 +1744,39 @@
     soundToggleEl.classList.toggle('is-active', state.soundEnabled);
     soundToggleEl.setAttribute('aria-pressed', String(state.soundEnabled));
     soundToggleEl.textContent = state.soundEnabled ? '효과음 ON' : '효과음 OFF';
+
+    if (mobileTraceToggleEl) {
+      mobileTraceToggleEl.classList.toggle('is-active', state.hideTrace);
+      mobileTraceToggleEl.setAttribute('aria-pressed', String(state.hideTrace));
+    }
+    if (mobileSoundToggleEl) {
+      mobileSoundToggleEl.classList.toggle('is-active', state.soundEnabled);
+      mobileSoundToggleEl.setAttribute('aria-pressed', String(state.soundEnabled));
+      mobileSoundToggleEl.textContent = state.soundEnabled ? '효과음 ON' : '효과음 OFF';
+    }
+    updateMobileSummary();
+  }
+
+  function updateMobileSummary() {
+    if (!mobileSummaryTextEl) return;
+    const traceTag = state.hideTrace ? ' · 흔적숨김' : '';
+    mobileSummaryTextEl.textContent = `${MODE_LABELS[state.mode]} · ${OUTLINE_LABELS[state.outline]} · ${state.size}×${state.size} · ${STYLE_LABELS[state.style]}${traceTag}`;
+  }
+
+  function openSettingsSheet() {
+    if (!controlsPanelEl) return;
+    controlsPanelEl.classList.add('is-sheet-open');
+    if (settingsBackdropEl) settingsBackdropEl.hidden = false;
+    mobileSettingsBtnEl?.setAttribute('aria-expanded', 'true');
+    mobileSummaryBarEl?.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeSettingsSheet() {
+    if (!controlsPanelEl) return;
+    controlsPanelEl.classList.remove('is-sheet-open');
+    if (settingsBackdropEl) settingsBackdropEl.hidden = true;
+    mobileSettingsBtnEl?.setAttribute('aria-expanded', 'false');
+    mobileSummaryBarEl?.setAttribute('aria-expanded', 'false');
   }
 
   // Controls Wiring
@@ -1796,21 +1838,31 @@
     if (btn && btn.dataset.size) setSize(btn.dataset.size);
   });
 
-  soundToggleEl.addEventListener('click', () => {
+  function toggleSound() {
     state.soundEnabled = !state.soundEnabled;
     syncControlButtons();
     savePreferences();
     if (state.soundEnabled) {
       playHitSound(0.5);
     }
-  });
+  }
 
-  traceToggleEl.addEventListener('click', () => {
+  function toggleHideTrace() {
     state.hideTrace = !state.hideTrace;
     syncControlButtons();
     savePreferences();
     startNewGame();
-  });
+  }
+
+  soundToggleEl.addEventListener('click', toggleSound);
+  traceToggleEl.addEventListener('click', toggleHideTrace);
+  mobileSoundToggleEl?.addEventListener('click', toggleSound);
+  mobileTraceToggleEl?.addEventListener('click', toggleHideTrace);
+
+  mobileSettingsBtnEl?.addEventListener('click', openSettingsSheet);
+  mobileSummaryBarEl?.addEventListener('click', openSettingsSheet);
+  closeSettingsBtnEl?.addEventListener('click', closeSettingsSheet);
+  settingsBackdropEl?.addEventListener('click', closeSettingsSheet);
 
   resetBtnEl.addEventListener('click', startNewGame);
   playAgainBtnEl.addEventListener('click', startNewGame);
@@ -2090,7 +2142,9 @@
       event.preventDefault();
       startNewGame();
     } else if (event.key === 'Escape') {
-      if (rankingOverlayEl && !rankingOverlayEl.hidden) {
+      if (controlsPanelEl?.classList.contains('is-sheet-open')) {
+        closeSettingsSheet();
+      } else if (rankingOverlayEl && !rankingOverlayEl.hidden) {
         rankingOverlayEl.hidden = true;
       } else if (!resultOverlayEl.hidden) {
         resultOverlayEl.hidden = true;

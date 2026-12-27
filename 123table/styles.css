@@ -151,6 +151,13 @@ button:focus-visible,
   border-color: #e0f2fe;
 }
 
+.mobile-only,
+.settings-sheet-header,
+.mobile-sheet-toggles,
+.settings-backdrop {
+  display: none;
+}
+
 /* Controls Panel (Compact 2-row) */
 .controls-panel {
   display: flex;
@@ -1312,21 +1319,140 @@ button:focus-visible,
   display: none;
 }
 
-/* Responsive (Mobile or Very Short Windows) */
-@media (max-width: 760px), (max-height: 539px) {
-  html,
-  body {
-    height: auto;
-    overflow-y: auto;
+/* Responsive (Mobile Bottom Sheet + Zero-Scroll Single-Screen Fit) */
+@media (max-width: 760px) {
+  .desktop-only {
+    display: none;
+  }
+
+  .mobile-only {
+    display: inline-flex;
   }
 
   .app-shell {
     width: calc(100% - 16px);
-    height: auto;
-    min-height: 100dvh;
-    overflow: visible;
-    padding: 10px 0 20px;
+    height: 100dvh;
+    padding: 8px 0 10px;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .game-header {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .header-left {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .crowgames-home {
+    min-width: 56px;
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  .subtitle {
+    display: none;
+  }
+
+  .title-block h1 {
+    font-size: 1.15rem;
+  }
+
+  .header-actions {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  .header-actions .action-btn {
+    min-height: 34px;
+    padding: 5px 9px;
+    font-size: 0.76rem;
+    border-radius: 8px;
+  }
+
+  .mobile-summary-bar {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    font-size: 0.77rem;
+    font-weight: 700;
+    color: var(--text-main);
+    text-align: left;
+  }
+
+  .mobile-summary-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-summary-cta {
+    flex-shrink: 0;
+    color: #7dd3fc;
+    font-weight: 800;
+  }
+
+  .settings-backdrop:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(6, 10, 22, 0.72);
+    backdrop-filter: blur(6px);
+  }
+
+  .controls-panel {
+    display: none;
+  }
+
+  .controls-panel.is-sheet-open {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 38;
+    max-height: 85dvh;
+    overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    padding: 14px 14px max(18px, env(safe-area-inset-bottom));
+    gap: 12px;
+    background: linear-gradient(180deg, rgba(22, 31, 56, 0.99), rgba(11, 16, 32, 0.99));
+    border-top: 1px solid rgba(186, 230, 253, 0.38);
+    box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.72);
+  }
+
+  .settings-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 179, 255, 0.16);
+  }
+
+  .settings-sheet-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+
+  .mobile-sheet-toggles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding-top: 4px;
   }
 
   .controls-row--top,
@@ -1346,25 +1472,52 @@ button:focus-visible,
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  /* 1-Line Compact HUD */
   .hud-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: auto 1fr 1fr 0.85fr;
+    gap: 5px;
+  }
+
+  .hud-card--best {
+    display: none;
+  }
+
+  .hud-card {
+    padding: 5px 6px;
+    border-radius: 9px;
   }
 
   .hud-card--target {
-    grid-column: span 2;
-    flex-direction: row;
-    justify-content: space-between;
-    padding: 8px 14px;
+    padding: 4px 10px;
+  }
+
+  .hud-label {
+    font-size: 0.64rem;
+  }
+
+  .hud-value {
+    font-size: 0.92rem;
+  }
+
+  .target-gem {
+    min-width: 28px;
+    height: 24px;
+    padding: 0 7px;
+    font-size: 0.88rem;
   }
 
   .board-stage {
-    container-type: normal;
-    flex: 0 0 auto;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    container-type: size;
+    display: grid;
+    place-items: center;
   }
 
   .schulte-board {
-    width: min(94vw, 540px);
-    height: min(94vw, 540px);
+    width: min(100cqw, calc(100cqh - 6px), 540px);
+    height: min(100cqw, calc(100cqh - 6px), 540px);
   }
 
   .result-card {
@@ -1399,6 +1552,30 @@ button:focus-visible,
   .ranking-table td {
     padding: 7px 6px;
     font-size: 0.78rem;
+  }
+}
+
+@media (max-height: 539px) {
+  html,
+  body {
+    height: auto;
+    overflow-y: auto;
+  }
+
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .board-stage {
+    container-type: normal;
+    flex: 0 0 auto;
+  }
+
+  .schulte-board {
+    width: min(94vw, 480px);
+    height: min(94vw, 480px);
   }
 }
 
