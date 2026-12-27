@@ -9,8 +9,8 @@
     />
     <title>123table — Schulte Table | CrowGames</title>
     <link rel="stylesheet" href="../shared/game-nav.css" />
-    <link rel="stylesheet" href="./styles.css?v=20261227" />
-    <script src="./game.js?v=20261227" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=20261227b" />
+    <script src="./game.js?v=20261227b" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -359,6 +359,33 @@
               닫기
             </button>
           </div>
+        </div>
+
+        <div class="ranking-category-bar" aria-label="랭킹 카테고리 선택">
+          <select id="rank-filter-mode" aria-label="모드 필터">
+            <option value="classic">오름차순</option>
+            <option value="reverse">내림차순</option>
+            <option value="alternating">컬러 교차</option>
+            <option value="shuffle">셔플</option>
+          </select>
+          <select id="rank-filter-outline" aria-label="외곽 필터">
+            <option value="square">정사각</option>
+            <option value="circle">원형</option>
+          </select>
+          <select id="rank-filter-size" aria-label="크기 필터">
+            <option value="3">3×3</option>
+            <option value="4">4×4</option>
+            <option value="5">5×5</option>
+            <option value="6">6×6</option>
+            <option value="7">7×7</option>
+            <option value="8">8×8</option>
+            <option value="9">9×9</option>
+            <option value="10">10×10</option>
+          </select>
+          <select id="rank-filter-trace" aria-label="흔적 옵션 필터">
+            <option value="0">일반</option>
+            <option value="1">흔적 숨김</option>
+          </select>
         </div>
 
         <div class="ranking-filter-bar" id="ranking-style-filter" role="group" aria-label="스타일 필터">

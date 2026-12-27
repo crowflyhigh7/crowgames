@@ -95,6 +95,10 @@
 
   const rankingOverlayEl = document.getElementById('ranking-overlay');
   const rankingCategoryLabelEl = document.getElementById('ranking-category-label');
+  const rankFilterModeEl = document.getElementById('rank-filter-mode');
+  const rankFilterOutlineEl = document.getElementById('rank-filter-outline');
+  const rankFilterSizeEl = document.getElementById('rank-filter-size');
+  const rankFilterTraceEl = document.getElementById('rank-filter-trace');
   const rankingStyleFilterEl = document.getElementById('ranking-style-filter');
   const refreshRankingBtnEl = document.getElementById('refresh-ranking-btn');
   const closeRankingBtnEl = document.getElementById('close-ranking-btn');
@@ -103,7 +107,13 @@
 
   let lastRun = null;
   let lastSubmittedId = null;
-  let rankingStyleFilter = 'all';
+  const rankingFilter = {
+    mode: 'classic',
+    outline: 'square',
+    size: 5,
+    hideTrace: 0,
+    style: 'all',
+  };
 
   // Web Audio API Synthesizer
   let audioCtx = null;
@@ -1281,37 +1291,98 @@
     }
   }
 
+  // Settings Persistence
+  const PREFS_KEY = '123table_prefs';
+
+  function savePreferences() {
+    try {
+      localStorage.setItem(
+        PREFS_KEY,
+        JSON.stringify({
+          mode: state.mode,
+          outline: state.outline,
+          style: state.style,
+          size: state.size,
+          hideTrace: state.hideTrace,
+          soundEnabled: state.soundEnabled,
+        }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function loadPreferences() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        if (MODE_LABELS[p.mode]) state.mode = p.mode;
+        if (OUTLINE_LABELS[p.outline]) state.outline = p.outline;
+        if (STYLE_LABELS[p.style]) state.style = p.style;
+        const sizeNum = Number(p.size);
+        if (Number.isInteger(sizeNum) && sizeNum >= 3 && sizeNum <= 10) {
+          state.size = sizeNum;
+        }
+        if (typeof p.hideTrace === 'boolean') state.hideTrace = p.hideTrace;
+        if (typeof p.soundEnabled === 'boolean') state.soundEnabled = p.soundEnabled;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function syncControlButtons() {
+    modeGroupEl.querySelectorAll('.seg-btn').forEach((btn) => {
+      const active = btn.dataset.mode === state.mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    outlineGroupEl.querySelectorAll('.seg-btn').forEach((btn) => {
+      const active = btn.dataset.outline === state.outline;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    styleGroupEl.querySelectorAll('.style-btn').forEach((btn) => {
+      const active = btn.dataset.style === state.style;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    sizeGroupEl.querySelectorAll('.size-btn').forEach((btn) => {
+      const active = Number(btn.dataset.size) === state.size;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    traceToggleEl.classList.toggle('is-active', state.hideTrace);
+    traceToggleEl.setAttribute('aria-pressed', String(state.hideTrace));
+    soundToggleEl.classList.toggle('is-active', state.soundEnabled);
+    soundToggleEl.setAttribute('aria-pressed', String(state.soundEnabled));
+    soundToggleEl.textContent = state.soundEnabled ? '효과음 ON' : '효과음 OFF';
+  }
+
   // Controls Wiring
   function setMode(newMode) {
     if (!MODE_LABELS[newMode] || state.mode === newMode) return;
     state.mode = newMode;
-    modeGroupEl.querySelectorAll('.seg-btn').forEach((btn) => {
-      const active = btn.dataset.mode === newMode;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
+    syncControlButtons();
+    savePreferences();
     startNewGame();
   }
 
   function setOutline(newOutline) {
     if (!OUTLINE_LABELS[newOutline] || state.outline === newOutline) return;
     state.outline = newOutline;
-    outlineGroupEl.querySelectorAll('.seg-btn').forEach((btn) => {
-      const active = btn.dataset.outline === newOutline;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
+    syncControlButtons();
+    savePreferences();
     startNewGame();
   }
 
   function setStyle(newStyle) {
     if (!STYLE_LABELS[newStyle] || state.style === newStyle) return;
     state.style = newStyle;
-    styleGroupEl.querySelectorAll('.style-btn').forEach((btn) => {
-      const active = btn.dataset.style === newStyle;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
+    syncControlButtons();
+    savePreferences();
     startNewGame();
   }
 
@@ -1321,11 +1392,8 @@
       return;
     }
     state.size = sizeNum;
-    sizeGroupEl.querySelectorAll('.size-btn').forEach((btn) => {
-      const active = Number(btn.dataset.size) === sizeNum;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
+    syncControlButtons();
+    savePreferences();
     startNewGame();
   }
 
@@ -1354,9 +1422,8 @@
 
   soundToggleEl.addEventListener('click', () => {
     state.soundEnabled = !state.soundEnabled;
-    soundToggleEl.classList.toggle('is-active', state.soundEnabled);
-    soundToggleEl.setAttribute('aria-pressed', String(state.soundEnabled));
-    soundToggleEl.textContent = state.soundEnabled ? '효과음 ON' : '효과음 OFF';
+    syncControlButtons();
+    savePreferences();
     if (state.soundEnabled) {
       playHitSound(0.5);
     }
@@ -1364,8 +1431,8 @@
 
   traceToggleEl.addEventListener('click', () => {
     state.hideTrace = !state.hideTrace;
-    traceToggleEl.classList.toggle('is-active', state.hideTrace);
-    traceToggleEl.setAttribute('aria-pressed', String(state.hideTrace));
+    syncControlButtons();
+    savePreferences();
     startNewGame();
   });
 
@@ -1397,8 +1464,20 @@
 
   function updateRankingCategoryLabel() {
     if (!rankingCategoryLabelEl) return;
-    const traceTag = state.hideTrace ? ' · 흔적 숨김' : '';
-    rankingCategoryLabelEl.textContent = `${MODE_LABELS[state.mode]} · ${OUTLINE_LABELS[state.outline]} · ${state.size}×${state.size}${traceTag}`;
+    const traceTag = rankingFilter.hideTrace ? ' · 흔적 숨김' : '';
+    rankingCategoryLabelEl.textContent = `${MODE_LABELS[rankingFilter.mode]} · ${OUTLINE_LABELS[rankingFilter.outline]} · ${rankingFilter.size}×${rankingFilter.size}${traceTag}`;
+  }
+
+  function syncRankingFilterControls() {
+    if (rankFilterModeEl) rankFilterModeEl.value = rankingFilter.mode;
+    if (rankFilterOutlineEl) rankFilterOutlineEl.value = rankingFilter.outline;
+    if (rankFilterSizeEl) rankFilterSizeEl.value = String(rankingFilter.size);
+    if (rankFilterTraceEl) rankFilterTraceEl.value = String(rankingFilter.hideTrace);
+    rankingStyleFilterEl?.querySelectorAll('.filter-chip').forEach((btn) => {
+      const active = btn.dataset.style === rankingFilter.style;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
   }
 
   async function fetchRankings() {
@@ -1409,11 +1488,11 @@
     rankingStatusEl.hidden = false;
 
     const params = new URLSearchParams({
-      mode: state.mode,
-      outline: state.outline,
-      size: String(state.size),
-      hideTrace: state.hideTrace ? '1' : '0',
-      style: rankingStyleFilter,
+      mode: rankingFilter.mode,
+      outline: rankingFilter.outline,
+      size: String(rankingFilter.size),
+      hideTrace: String(rankingFilter.hideTrace),
+      style: rankingFilter.style,
       limit: '50',
     });
 
@@ -1504,6 +1583,11 @@
 
   function openRankingModal() {
     if (!rankingOverlayEl) return;
+    rankingFilter.mode = state.mode;
+    rankingFilter.outline = state.outline;
+    rankingFilter.size = state.size;
+    rankingFilter.hideTrace = state.hideTrace ? 1 : 0;
+    syncRankingFilterControls();
     rankingOverlayEl.hidden = false;
     fetchRankings();
   }
@@ -1599,12 +1683,25 @@
   rankingStyleFilterEl?.addEventListener('click', (event) => {
     const chip = event.target instanceof Element ? event.target.closest('.filter-chip') : null;
     if (!chip || !chip.dataset.style) return;
-    rankingStyleFilter = chip.dataset.style;
-    rankingStyleFilterEl.querySelectorAll('.filter-chip').forEach((btn) => {
-      const active = btn.dataset.style === rankingStyleFilter;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
+    rankingFilter.style = chip.dataset.style;
+    syncRankingFilterControls();
+    fetchRankings();
+  });
+
+  rankFilterModeEl?.addEventListener('change', () => {
+    rankingFilter.mode = rankFilterModeEl.value;
+    fetchRankings();
+  });
+  rankFilterOutlineEl?.addEventListener('change', () => {
+    rankingFilter.outline = rankFilterOutlineEl.value;
+    fetchRankings();
+  });
+  rankFilterSizeEl?.addEventListener('change', () => {
+    rankingFilter.size = Number(rankFilterSizeEl.value) || 5;
+    fetchRankings();
+  });
+  rankFilterTraceEl?.addEventListener('change', () => {
+    rankingFilter.hideTrace = rankFilterTraceEl.value === '1' ? 1 : 0;
     fetchRankings();
   });
 
@@ -1626,5 +1723,7 @@
   });
 
   // Initial Start
+  loadPreferences();
+  syncControlButtons();
   startNewGame();
 })();
