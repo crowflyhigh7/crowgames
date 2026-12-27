@@ -21,6 +21,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  max-width: 100%;
   height: 100dvh;
   overflow: hidden;
   background:
@@ -898,8 +899,12 @@ button:focus-visible,
 /* Result Overlay */
 .result-overlay {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
+  box-sizing: border-box;
   z-index: 40;
   display: flex;
   justify-content: center;
@@ -918,7 +923,7 @@ button:focus-visible,
 
 .result-card {
   width: 100%;
-  max-width: min(420px, calc(100vw - 24px));
+  max-width: 420px;
   min-width: 0;
   margin: auto 0;
   max-height: calc(100dvh - 28px);
@@ -1069,7 +1074,7 @@ button:focus-visible,
 /* Ranking Modal */
 .ranking-card {
   width: 100%;
-  max-width: min(680px, calc(100vw - 24px));
+  max-width: 680px;
   min-width: 0;
   margin: auto 0;
   max-height: calc(100dvh - 28px);
@@ -1338,5 +1343,36 @@ button:focus-visible,
   .ranking-table td {
     padding: 7px 6px;
     font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .ranking-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .ranking-table .col-detail,
+  .ranking-table .col-date {
+    display: none;
+  }
+
+  .ranking-table .col-rank {
+    width: 42px;
+  }
+
+  .ranking-table .col-nick {
+    width: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ranking-table .col-final {
+    width: 76px;
+  }
+
+  .ranking-table .col-style {
+    width: 78px;
   }
 }

@@ -9,8 +9,8 @@
     />
     <title>123table — Schulte Table | CrowGames</title>
     <link rel="stylesheet" href="../shared/game-nav.css" />
-    <link rel="stylesheet" href="./styles.css" />
-    <script src="./game.js" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=20261227" />
+    <script src="./game.js?v=20261227" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -263,130 +263,130 @@
           aria-label="슐테 테이블 보드"
           data-size="5"
         ></div>
-
-        <div
-          id="result-overlay"
-          class="result-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="result-title"
-          hidden
-        >
-          <div class="result-card">
-            <div class="result-badge" id="result-record-badge" hidden>NEW RECORD!</div>
-            <h2 id="result-title">클리어!</h2>
-            <p class="result-mode-summary" id="result-summary">오름차순 · 5×5 (25조각)</p>
-
-            <p class="result-score-label">최종 기록 (시간 + 실수 페널티)</p>
-            <div class="result-time-hero tabular" id="result-time">00.00s</div>
-
-            <dl class="result-stats">
-              <div class="stat-item">
-                <dt>순수 시간</dt>
-                <dd id="result-raw-time" class="tabular">00.00s</dd>
-              </div>
-              <div class="stat-item">
-                <dt>실수 페널티</dt>
-                <dd id="result-mistakes" class="tabular">0회</dd>
-              </div>
-              <div class="stat-item">
-                <dt>정확도</dt>
-                <dd id="result-accuracy" class="tabular">100%</dd>
-              </div>
-              <div class="stat-item">
-                <dt>타일당 평균</dt>
-                <dd id="result-avg" class="tabular">0.00s</dd>
-              </div>
-            </dl>
-
-            <form id="rank-submit-form" class="rank-submit-form">
-              <div class="rank-input-row">
-                <input
-                  type="text"
-                  id="rank-nickname"
-                  maxlength="16"
-                  placeholder="닉네임 입력 (최대 16자)"
-                  autocomplete="nickname"
-                  aria-label="랭킹 등록 닉네임"
-                />
-                <button type="submit" id="rank-submit-btn" class="action-btn action-btn--gold">
-                  랭킹 등록
-                </button>
-              </div>
-              <p id="rank-submit-status" class="rank-submit-status" aria-live="polite"></p>
-            </form>
-
-            <div class="result-actions">
-              <button type="button" id="play-again-btn" class="action-btn action-btn--primary">
-                다시 플레이
-              </button>
-              <button type="button" id="next-size-btn" class="action-btn">
-                다음 크기 도전
-              </button>
-              <button type="button" id="open-ranking-from-result-btn" class="action-btn action-btn--gold">
-                랭킹 보기
-              </button>
-              <button type="button" id="close-result-btn" class="action-btn">
-                닫기
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div
-          id="ranking-overlay"
-          class="result-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ranking-title"
-          hidden
-        >
-          <div class="ranking-card">
-            <div class="ranking-header">
-              <div>
-                <h2 id="ranking-title">TOP 50 랭킹</h2>
-                <p id="ranking-category-label" class="ranking-category-label">
-                  오름차순 · 정사각 · 5×5
-                </p>
-              </div>
-              <div class="ranking-header-actions">
-                <button type="button" id="refresh-ranking-btn" class="action-btn" title="새로고침">
-                  새로고침
-                </button>
-                <button type="button" id="close-ranking-btn" class="action-btn" title="닫기">
-                  닫기
-                </button>
-              </div>
-            </div>
-
-            <div class="ranking-filter-bar" id="ranking-style-filter" role="group" aria-label="스타일 필터">
-              <button type="button" class="filter-chip is-active" data-style="all" aria-pressed="true">전체</button>
-              <button type="button" class="filter-chip" data-style="gem-grid" aria-pressed="false">클래식 젬</button>
-              <button type="button" class="filter-chip" data-style="crystal" aria-pressed="false">컷 크리스탈</button>
-              <button type="button" class="filter-chip" data-style="pebble" aria-pressed="false">조약돌 젤리</button>
-              <button type="button" class="filter-chip" data-style="orbs" aria-pressed="false">유리 구슬</button>
-              <button type="button" class="filter-chip" data-style="mono" aria-pressed="false">흑백</button>
-            </div>
-
-            <div class="ranking-table-wrap">
-              <table class="ranking-table">
-                <thead>
-                  <tr>
-                    <th>순위</th>
-                    <th>닉네임</th>
-                    <th>최종 기록</th>
-                    <th>순수 / 실수</th>
-                    <th>스타일</th>
-                    <th>날짜</th>
-                  </tr>
-                </thead>
-                <tbody id="ranking-tbody"></tbody>
-              </table>
-              <p id="ranking-status" class="ranking-status">불러오는 중...</p>
-            </div>
-          </div>
-        </div>
       </main>
+    </div>
+
+    <div
+      id="result-overlay"
+      class="result-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="result-title"
+      hidden
+    >
+      <div class="result-card">
+        <div class="result-badge" id="result-record-badge" hidden>NEW RECORD!</div>
+        <h2 id="result-title">클리어!</h2>
+        <p class="result-mode-summary" id="result-summary">오름차순 · 5×5 (25조각)</p>
+
+        <p class="result-score-label">최종 기록 (시간 + 실수 페널티)</p>
+        <div class="result-time-hero tabular" id="result-time">00.00s</div>
+
+        <dl class="result-stats">
+          <div class="stat-item">
+            <dt>순수 시간</dt>
+            <dd id="result-raw-time" class="tabular">00.00s</dd>
+          </div>
+          <div class="stat-item">
+            <dt>실수 페널티</dt>
+            <dd id="result-mistakes" class="tabular">0회</dd>
+          </div>
+          <div class="stat-item">
+            <dt>정확도</dt>
+            <dd id="result-accuracy" class="tabular">100%</dd>
+          </div>
+          <div class="stat-item">
+            <dt>타일당 평균</dt>
+            <dd id="result-avg" class="tabular">0.00s</dd>
+          </div>
+        </dl>
+
+        <form id="rank-submit-form" class="rank-submit-form">
+          <div class="rank-input-row">
+            <input
+              type="text"
+              id="rank-nickname"
+              maxlength="16"
+              placeholder="닉네임 입력 (최대 16자)"
+              autocomplete="nickname"
+              aria-label="랭킹 등록 닉네임"
+            />
+            <button type="submit" id="rank-submit-btn" class="action-btn action-btn--gold">
+              랭킹 등록
+            </button>
+          </div>
+          <p id="rank-submit-status" class="rank-submit-status" aria-live="polite"></p>
+        </form>
+
+        <div class="result-actions">
+          <button type="button" id="play-again-btn" class="action-btn action-btn--primary">
+            다시 플레이
+          </button>
+          <button type="button" id="next-size-btn" class="action-btn">
+            다음 크기 도전
+          </button>
+          <button type="button" id="open-ranking-from-result-btn" class="action-btn action-btn--gold">
+            랭킹 보기
+          </button>
+          <button type="button" id="close-result-btn" class="action-btn">
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="ranking-overlay"
+      class="result-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ranking-title"
+      hidden
+    >
+      <div class="ranking-card">
+        <div class="ranking-header">
+          <div>
+            <h2 id="ranking-title">TOP 50 랭킹</h2>
+            <p id="ranking-category-label" class="ranking-category-label">
+              오름차순 · 정사각 · 5×5
+            </p>
+          </div>
+          <div class="ranking-header-actions">
+            <button type="button" id="refresh-ranking-btn" class="action-btn" title="새로고침">
+              새로고침
+            </button>
+            <button type="button" id="close-ranking-btn" class="action-btn" title="닫기">
+              닫기
+            </button>
+          </div>
+        </div>
+
+        <div class="ranking-filter-bar" id="ranking-style-filter" role="group" aria-label="스타일 필터">
+          <button type="button" class="filter-chip is-active" data-style="all" aria-pressed="true">전체</button>
+          <button type="button" class="filter-chip" data-style="gem-grid" aria-pressed="false">클래식 젬</button>
+          <button type="button" class="filter-chip" data-style="crystal" aria-pressed="false">컷 크리스탈</button>
+          <button type="button" class="filter-chip" data-style="pebble" aria-pressed="false">조약돌 젤리</button>
+          <button type="button" class="filter-chip" data-style="orbs" aria-pressed="false">유리 구슬</button>
+          <button type="button" class="filter-chip" data-style="mono" aria-pressed="false">흑백</button>
+        </div>
+
+        <div class="ranking-table-wrap">
+          <table class="ranking-table">
+            <thead>
+              <tr>
+                <th class="col-rank">순위</th>
+                <th class="col-nick">닉네임</th>
+                <th class="col-final">최종 기록</th>
+                <th class="col-detail">순수 / 실수</th>
+                <th class="col-style">스타일</th>
+                <th class="col-date">날짜</th>
+              </tr>
+            </thead>
+            <tbody id="ranking-tbody"></tbody>
+          </table>
+          <p id="ranking-status" class="ranking-status">불러오는 중...</p>
+        </div>
+      </div>
     </div>
   </body>
 </html>

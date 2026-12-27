@@ -1445,6 +1445,7 @@
 
         // Rank cell
         const tdRank = document.createElement('td');
+        tdRank.className = 'col-rank';
         const badge = document.createElement('span');
         badge.className = rankNum <= 3 ? `rank-pos rank-${rankNum}` : 'rank-pos';
         badge.textContent = String(rankNum);
@@ -1453,6 +1454,7 @@
 
         // Nickname cell (safe textContent)
         const tdNick = document.createElement('td');
+        tdNick.className = 'col-nick';
         tdNick.textContent = entry.nickname || '익명';
         if (Number(entry.mistakes) === 0) {
           const perf = document.createElement('span');
@@ -1464,19 +1466,20 @@
 
         // Final score cell
         const tdFinal = document.createElement('td');
-        tdFinal.className = 'tabular';
+        tdFinal.className = 'col-final tabular';
         tdFinal.style.fontWeight = '800';
         tdFinal.textContent = formatTime(Number(entry.final_ms));
         tr.appendChild(tdFinal);
 
         // Raw time / mistakes cell
         const tdDetail = document.createElement('td');
-        tdDetail.className = 'tabular';
+        tdDetail.className = 'col-detail tabular';
         tdDetail.textContent = `${formatTime(Number(entry.raw_ms))} / ${Number(entry.mistakes)}실수`;
         tr.appendChild(tdDetail);
 
         // Style cell
         const tdStyle = document.createElement('td');
+        tdStyle.className = 'col-style';
         const stylePill = document.createElement('span');
         stylePill.className = 'rank-style-pill';
         stylePill.textContent = STYLE_LABELS[entry.style] || entry.style;
@@ -1485,7 +1488,7 @@
 
         // Date cell
         const tdDate = document.createElement('td');
-        tdDate.className = 'tabular';
+        tdDate.className = 'col-date tabular';
         tdDate.textContent = formatRankDate(entry.created_at);
         tr.appendChild(tdDate);
 
