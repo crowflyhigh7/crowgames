@@ -891,8 +891,38 @@ button:focus-visible,
   stroke: none;
 }
 
+.svg-piece-label.is-glass-ink {
+  fill: #0b2244;
+  stroke: rgba(255, 255, 255, 0.84);
+  stroke-width: 2.6px;
+}
+
+.svg-piece-label.is-glass-red {
+  fill: #881337;
+  stroke: rgba(255, 255, 255, 0.88);
+  stroke-width: 2.6px;
+}
+
+.svg-piece-label.is-glass-blue {
+  fill: #1e3a8a;
+  stroke: rgba(255, 255, 255, 0.88);
+  stroke-width: 2.6px;
+}
+
+.schulte-board[data-style='glass-orb'] .svg-piece.is-cleared,
+.schulte-board[data-style='glass-shard'] .svg-piece.is-cleared {
+  opacity: 0.22;
+  filter: saturate(0.25) brightness(0.92);
+}
+
 .svg-piece.is-cleared .svg-piece-label {
   fill: rgba(226, 232, 240, 0.55);
+  stroke: transparent;
+}
+
+.schulte-board[data-style='glass-orb'] .svg-piece.is-cleared .svg-piece-label,
+.schulte-board[data-style='glass-shard'] .svg-piece.is-cleared .svg-piece-label {
+  fill: rgba(15, 23, 42, 0.45);
   stroke: transparent;
 }
 

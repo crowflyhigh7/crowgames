@@ -664,17 +664,107 @@
   function buildSvgDefs(svg) {
     const defs = createSvgEl('defs');
 
-    // Luminous deep-glass tray background for transparent glass styles
-    const glassTray = createSvgEl('radialGradient', {
+    // Sunlit sky-blue to porcelain-white backdrop for realistic optical glass
+    const glassTray = createSvgEl('linearGradient', {
       id: 'glass-tray-bg',
-      cx: '45%',
-      cy: '40%',
-      r: '72%',
+      x1: '15%',
+      y1: '0%',
+      x2: '85%',
+      y2: '100%',
     });
-    glassTray.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#182b49' }));
-    glassTray.appendChild(createSvgEl('stop', { offset: '55%', 'stop-color': '#0d1930' }));
-    glassTray.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#070c18' }));
+    glassTray.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#9ad0ff' }));
+    glassTray.appendChild(createSvgEl('stop', { offset: '48%', 'stop-color': '#d9efff' }));
+    glassTray.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#f4faff' }));
     defs.appendChild(glassTray);
+
+    // Optical cast shadow under glass spheres
+    const castShadow = createSvgEl('radialGradient', {
+      id: 'glass-cast-shadow',
+      cx: '48%',
+      cy: '48%',
+      r: '52%',
+    });
+    castShadow.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#0f2a52', 'stop-opacity': '0.58' }));
+    castShadow.appendChild(createSvgEl('stop', { offset: '62%', 'stop-color': '#143460', 'stop-opacity': '0.42' }));
+    castShadow.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#143460', 'stop-opacity': '0' }));
+    defs.appendChild(castShadow);
+
+    // Focused white caustic hotspot inside the shadow
+    const causticSpot = createSvgEl('radialGradient', {
+      id: 'glass-caustic-spot',
+      cx: '50%',
+      cy: '50%',
+      r: '50%',
+    });
+    causticSpot.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.98' }));
+    causticSpot.appendChild(createSvgEl('stop', { offset: '40%', 'stop-color': '#e0f2fe', 'stop-opacity': '0.68' }));
+    causticSpot.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0' }));
+    defs.appendChild(causticSpot);
+
+    // Clear optical glass sphere body
+    const clearBody = createSvgEl('radialGradient', {
+      id: 'glass-clear-body',
+      cx: '38%',
+      cy: '32%',
+      r: '66%',
+    });
+    clearBody.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.72' }));
+    clearBody.appendChild(createSvgEl('stop', { offset: '42%', 'stop-color': '#dcf0ff', 'stop-opacity': '0.32' }));
+    clearBody.appendChild(createSvgEl('stop', { offset: '78%', 'stop-color': '#93c5fd', 'stop-opacity': '0.42' }));
+    clearBody.appendChild(createSvgEl('stop', { offset: '94%', 'stop-color': '#1e4073', 'stop-opacity': '0.36' }));
+    clearBody.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0.65' }));
+    defs.appendChild(clearBody);
+
+    // Red/Blue clear tinted glass for alternating mode
+    const tintRed = createSvgEl('radialGradient', {
+      id: 'glass-tint-red',
+      cx: '38%',
+      cy: '32%',
+      r: '66%',
+    });
+    tintRed.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#fff1f2', 'stop-opacity': '0.74' }));
+    tintRed.appendChild(createSvgEl('stop', { offset: '55%', 'stop-color': '#fb7185', 'stop-opacity': '0.28' }));
+    tintRed.appendChild(createSvgEl('stop', { offset: '94%', 'stop-color': '#be123c', 'stop-opacity': '0.44' }));
+    tintRed.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0.62' }));
+    defs.appendChild(tintRed);
+
+    const tintBlue = createSvgEl('radialGradient', {
+      id: 'glass-tint-blue',
+      cx: '38%',
+      cy: '32%',
+      r: '66%',
+    });
+    tintBlue.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#f0f9ff', 'stop-opacity': '0.74' }));
+    tintBlue.appendChild(createSvgEl('stop', { offset: '55%', 'stop-color': '#38bdf8', 'stop-opacity': '0.28' }));
+    tintBlue.appendChild(createSvgEl('stop', { offset: '94%', 'stop-color': '#1d4ed8', 'stop-opacity': '0.44' }));
+    tintBlue.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0.62' }));
+    defs.appendChild(tintBlue);
+
+    // Lower internal refractive horizon crescent
+    const refractedArc = createSvgEl('linearGradient', {
+      id: 'glass-refracted-arc',
+      x1: '0%',
+      y1: '0%',
+      x2: '0%',
+      y2: '100%',
+    });
+    refractedArc.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#0f264c', 'stop-opacity': '0.60' }));
+    refractedArc.appendChild(createSvgEl('stop', { offset: '50%', 'stop-color': '#93c5fd', 'stop-opacity': '0.25' }));
+    refractedArc.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': '0.85' }));
+    defs.appendChild(refractedArc);
+
+    // Clear bevelled glass shard
+    const shardClear = createSvgEl('linearGradient', {
+      id: 'glass-shard-clear',
+      x1: '10%',
+      y1: '5%',
+      x2: '90%',
+      y2: '95%',
+    });
+    shardClear.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.70' }));
+    shardClear.appendChild(createSvgEl('stop', { offset: '50%', 'stop-color': '#c4e5ff', 'stop-opacity': '0.24' }));
+    shardClear.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#7dc3fc', 'stop-opacity': '0.44' }));
+    defs.appendChild(shardClear);
 
     Object.entries(GEM_DEFS).forEach(([id, g]) => {
       const lin = createSvgEl('linearGradient', {
@@ -825,42 +915,78 @@
       fontSize = Math.max(9.5, Math.min(baseFont * 1.05, shape.r * 0.92));
 
       if (state.style === 'glass-orb') {
+        const r = shape.r;
+        const bodyFill =
+          state.mode === 'alternating'
+            ? tile.color === 'red'
+              ? 'url(#glass-tint-red)'
+              : 'url(#glass-tint-blue)'
+            : 'url(#glass-clear-body)';
+
+        // 1. Angled cast shadow on bright surface
         nodes.push(
-          createSvgEl('circle', {
-            cx: cx.toFixed(1),
-            cy: (cy + 2.5).toFixed(1),
-            r: shape.r.toFixed(1),
-            fill: 'rgba(0, 0, 0, 0.36)',
+          createSvgEl('ellipse', {
+            cx: (cx + r * 0.28).toFixed(1),
+            cy: (cy + r * 0.38).toFixed(1),
+            rx: (r * 1.02).toFixed(1),
+            ry: (r * 0.62).toFixed(1),
+            fill: 'url(#glass-cast-shadow)',
+            'pointer-events': 'none',
           }),
         );
+        // 2. Focused white caustic hotspot inside shadow
+        nodes.push(
+          createSvgEl('ellipse', {
+            cx: (cx + r * 0.22).toFixed(1),
+            cy: (cy + r * 0.50).toFixed(1),
+            rx: (r * 0.44).toFixed(1),
+            ry: (r * 0.22).toFixed(1),
+            fill: 'url(#glass-caustic-spot)',
+            'pointer-events': 'none',
+          }),
+        );
+        // 3. Main clear glass sphere
         nodes.push(
           createSvgEl('circle', {
             cx: cx.toFixed(1),
             cy: cy.toFixed(1),
-            r: shape.r.toFixed(1),
-            fill: `url(#glass-orb-${tile.gem})`,
-            stroke: 'rgba(255, 255, 255, 0.7)',
+            r: r.toFixed(1),
+            fill: bodyFill,
+            stroke: 'rgba(30, 58, 102, 0.52)',
             'stroke-width': 1.1,
           }),
         );
+        // 4. Lower internal refractive crescent
+        const x1 = (cx - r * 0.78).toFixed(1);
+        const y1 = (cy + r * 0.34).toFixed(1);
+        const x2 = (cx + r * 0.78).toFixed(1);
+        const y2 = (cy + r * 0.34).toFixed(1);
         nodes.push(
-          createSvgEl('ellipse', {
-            cx: (cx + shape.r * 0.16).toFixed(1),
-            cy: (cy + shape.r * 0.32).toFixed(1),
-            rx: (shape.r * 0.44).toFixed(1),
-            ry: (shape.r * 0.24).toFixed(1),
-            fill: `url(#glass-caustic-${tile.gem})`,
+          createSvgEl('path', {
+            d: `M ${x1} ${y1} Q ${cx.toFixed(1)} ${(cy + r * 0.72).toFixed(1)} ${x2} ${y2} A ${(r * 0.86).toFixed(1)} ${(r * 0.86).toFixed(1)} 0 0 1 ${x1} ${y1} Z`,
+            fill: 'url(#glass-refracted-arc)',
+            opacity: '0.78',
             'pointer-events': 'none',
           }),
         );
+        // 5. Top-left rim sky reflection
         nodes.push(
-          createSvgEl('ellipse', {
-            cx: (cx - shape.r * 0.28).toFixed(1),
-            cy: (cy - shape.r * 0.36).toFixed(1),
-            rx: (shape.r * 0.36).toFixed(1),
-            ry: (shape.r * 0.17).toFixed(1),
-            transform: `rotate(-24 ${(cx - shape.r * 0.28).toFixed(1)} ${(cy - shape.r * 0.36).toFixed(1)})`,
-            fill: 'rgba(255, 255, 255, 0.78)',
+          createSvgEl('path', {
+            d: `M ${(cx - r * 0.65).toFixed(1)} ${(cy - r * 0.35).toFixed(1)} A ${(r * 0.76).toFixed(1)} ${(r * 0.76).toFixed(1)} 0 0 1 ${(cx + r * 0.35).toFixed(1)} ${(cy - r * 0.68).toFixed(1)}`,
+            fill: 'none',
+            stroke: 'rgba(255, 255, 255, 0.65)',
+            'stroke-width': Math.max(1.1, r * 0.08).toFixed(1),
+            'stroke-linecap': 'round',
+            'pointer-events': 'none',
+          }),
+        );
+        // 6. Crisp pinpoint specular glint
+        nodes.push(
+          createSvgEl('circle', {
+            cx: (cx - r * 0.32).toFixed(1),
+            cy: (cy - r * 0.34).toFixed(1),
+            r: Math.max(1.8, r * 0.14).toFixed(1),
+            fill: '#ffffff',
             'pointer-events': 'none',
           }),
         );
@@ -900,25 +1026,32 @@
 
       if (state.style === 'glass-shard') {
         const inset = insetPolygon(poly, insetPx);
-        const shadow = inset.map((p) => ({ x: p.x, y: p.y + 2 }));
-        const innerRim = scalePolygon(inset, 0.85);
+        const shadow = inset.map((p) => ({ x: p.x + 3, y: p.y + 4 }));
+        const innerRim = scalePolygon(inset, 0.88);
         const c = polygonCentroid(inset);
         cx = c.x;
         cy = c.y;
 
+        const shardFill =
+          state.mode === 'alternating'
+            ? tile.color === 'red'
+              ? 'url(#glass-tint-red)'
+              : 'url(#glass-tint-blue)'
+            : 'url(#glass-shard-clear)';
+
         nodes.push(
           createSvgEl('polygon', {
             points: polyToPointsAttr(shadow),
-            fill: 'rgba(0, 0, 0, 0.32)',
+            fill: 'rgba(15, 42, 82, 0.28)',
             'pointer-events': 'none',
           }),
         );
         nodes.push(
           createSvgEl('polygon', {
             points: polyToPointsAttr(inset),
-            fill: `url(#glass-shard-${tile.gem})`,
-            stroke: 'rgba(255, 255, 255, 0.72)',
-            'stroke-width': state.size >= 8 ? 1 : 1.35,
+            fill: shardFill,
+            stroke: 'rgba(30, 64, 115, 0.48)',
+            'stroke-width': state.size >= 8 ? 0.9 : 1.2,
             'stroke-linejoin': 'round',
           }),
         );
@@ -936,8 +1069,8 @@
           createSvgEl('polygon', {
             points: polyToPointsAttr(innerRim),
             fill: 'none',
-            stroke: 'rgba(255, 255, 255, 0.22)',
-            'stroke-width': 0.8,
+            stroke: 'rgba(255, 255, 255, 0.82)',
+            'stroke-width': 1,
             'pointer-events': 'none',
           }),
         );
@@ -1012,8 +1145,14 @@
       }
     }
 
-    const labelClass =
-      tile.gem === 'mono-light'
+    const isGlassStyle = state.style === 'glass-shard' || state.style === 'glass-orb';
+    const labelClass = isGlassStyle
+      ? state.mode === 'alternating'
+        ? tile.color === 'red'
+          ? 'svg-piece-label is-glass-red'
+          : 'svg-piece-label is-glass-blue'
+        : 'svg-piece-label is-glass-ink'
+      : tile.gem === 'mono-light'
         ? 'svg-piece-label is-mono-light'
         : tile.gem === 'mono-dark'
           ? 'svg-piece-label is-mono-dark'
@@ -1051,7 +1190,7 @@
       state.style === 'mono'
         ? 'rgba(203, 213, 225, 0.4)'
         : isGlassStyle
-          ? 'rgba(186, 230, 253, 0.55)'
+          ? 'rgba(59, 130, 246, 0.42)'
           : 'rgba(234, 179, 8, 0.5)';
 
     if (state.outline === 'square') {
