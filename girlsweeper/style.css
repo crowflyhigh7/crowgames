@@ -623,6 +623,35 @@ input {
   background: rgba(56, 189, 248, 0.1);
 }
 
+.density-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.density-btn {
+  padding: 9px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.density-btn:hover {
+  border-color: var(--cyan);
+  color: var(--text);
+}
+
+.density-btn.is-active {
+  border-color: var(--cyan);
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+}
+
 .input-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

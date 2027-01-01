@@ -55,9 +55,11 @@
       const rows = clampInt(parsed.rows, 4, 30, 10);
       const maxMines = Math.max(1, cols * rows - 1);
       const mines = clampInt(parsed.mines, 1, maxMines, 15);
-      return { cols, rows, mines };
+      const densityNum = Number(parsed.density);
+      const density = [0.12, 0.16, 0.2].includes(densityNum) ? densityNum : 0.16;
+      return { cols, rows, mines, density };
     } catch {
-      return { cols: 10, rows: 10, mines: 15 };
+      return { cols: 10, rows: 10, mines: 15, density: 0.16 };
     }
   }
 
@@ -65,7 +67,12 @@
     try {
       localStorage.setItem(
         SETTINGS_KEY,
-        JSON.stringify({ cols: state.cols, rows: state.rows, mines: state.mines })
+        JSON.stringify({
+          cols: state.cols,
+          rows: state.rows,
+          mines: state.mines,
+          density: state.density,
+        })
       );
     } catch {
       // Ignore storage failures in private browsing.
@@ -85,6 +92,7 @@
     cols: initial.cols,
     rows: initial.rows,
     mines: initial.mines,
+    density: initial.density,
     board: [],
     status: 'idle', // 'idle' | 'playing' | 'won' | 'lost'
     flagMode: false,
@@ -713,8 +721,32 @@
       els.inputCols.value = String(state.cols);
       els.inputRows.value = String(state.rows);
       els.inputMines.value = String(state.mines);
+      els.inputMines.max = String(Math.max(1, state.cols * state.rows - 1));
+      syncDensityButtons();
       updateRatioPreview();
     }
+  }
+
+  function computeOptimalMines(cols, rows, density) {
+    const total = cols * rows;
+    const maxSafe = Math.max(1, total - 9);
+    return clampInt(Math.round(total * density), 1, maxSafe, 1);
+  }
+
+  function syncDensityButtons() {
+    document.querySelectorAll('.density-btn').forEach((btn) => {
+      const active = Number(btn.dataset.density) === state.density;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function syncMinesFromDimensions() {
+    const cols = clampInt(els.inputCols.value, 4, 30, state.cols);
+    const rows = clampInt(els.inputRows.value, 4, 30, state.rows);
+    els.inputMines.max = String(Math.max(1, cols * rows - 1));
+    els.inputMines.value = String(computeOptimalMines(cols, rows, state.density));
+    updateRatioPreview();
   }
 
   function closeDrawers() {
@@ -727,6 +759,9 @@
     const img = getCurrentImage();
     const cols = clampInt(els.inputCols.value, 4, 30, state.cols);
     const rows = clampInt(els.inputRows.value, 4, 30, state.rows);
+    const total = cols * rows;
+    const mines = clampInt(els.inputMines.value, 1, Math.max(1, total - 1), state.mines);
+    const minePct = ((mines / total) * 100).toFixed(1);
     const imgW = img ? img.width : 1;
     const imgH = img ? img.height : 1;
     const imgRatioStr = formatRatio(imgW, imgH);
@@ -735,7 +770,7 @@
       cols === rows ? imgRatioStr : `${tileRatio.toFixed(2)}:1`;
 
     els.ratioPreview.textContent =
-      `이미지 비율 ${imgRatioStr} · ${cols}×${rows} → 타일 비율 ${tileRatioStr} (${tileRatio.toFixed(2)}:1)`;
+      `이미지 비율 ${imgRatioStr} · ${cols}×${rows} → 타일 비율 ${tileRatioStr} (${tileRatio.toFixed(2)}:1) · 지뢰 ${mines}개 (${minePct}%)`;
   }
 
   function applySettings() {
@@ -867,9 +902,18 @@
     });
   });
 
-  [els.inputCols, els.inputRows, els.inputMines].forEach((input) => {
-    input.addEventListener('input', updateRatioPreview);
+  document.querySelectorAll('.density-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.density = Number(btn.dataset.density) || 0.16;
+      syncDensityButtons();
+      syncMinesFromDimensions();
+    });
   });
+
+  [els.inputCols, els.inputRows].forEach((input) => {
+    input.addEventListener('input', syncMinesFromDimensions);
+  });
+  els.inputMines.addEventListener('input', updateRatioPreview);
   els.btnApplySettings.addEventListener('click', applySettings);
 
   // Global drag-and-drop image upload
