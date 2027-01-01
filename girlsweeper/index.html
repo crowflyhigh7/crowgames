@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GirlSweeper | CrowGames</title>
+    <meta
+      name="description"
+      content="배경 이미지를 업로드하고 블록을 열어 그림을 완성하는 비율 유지형 지뢰찾기 게임"
+    />
+    <link rel="stylesheet" href="../shared/game-nav.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./samples.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-left">
+        <a
+          class="crowgames-home"
+          href="../"
+          aria-label="CrowGames 홈으로"
+          title="CrowGames 홈으로"
+          >홈</a
+        >
+        <div class="brand-title">
+          <h1>GirlSweeper</h1>
+          <span id="image-pill" class="image-pill">1 / 3 · Sunset Silhouette</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-gallery" class="btn btn-secondary" type="button">
+          이미지 <span id="queue-badge" class="badge">3</span>
+        </button>
+        <button id="btn-settings" class="btn btn-secondary" type="button">
+          보드 설정
+        </button>
+        <button
+          id="btn-sound"
+          class="btn btn-secondary"
+          type="button"
+          aria-pressed="true"
+        >
+          사운드 켜짐
+        </button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="게임 상태 및 조작">
+      <div class="hud-stats">
+        <div class="stat-chip" title="남은 지뢰 수">
+          <span class="stat-label">지뢰</span>
+          <strong id="mine-count">15</strong>
+        </div>
+        <div class="stat-chip" title="열린 블록 비율">
+          <span class="stat-label">진행</span>
+          <strong id="progress-pct">0%</strong>
+        </div>
+        <div class="stat-chip" title="경과 시간">
+          <span class="stat-label">시간</span>
+          <strong id="timer">00:00</strong>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <div class="mode-toggle" role="group" aria-label="터치/클릭 모드">
+          <button
+            id="mode-open"
+            class="mode-btn is-active"
+            type="button"
+            aria-pressed="true"
+          >
+            열기
+          </button>
+          <button
+            id="mode-flag"
+            class="mode-btn"
+            type="button"
+            aria-pressed="false"
+          >
+            깃발
+          </button>
+        </div>
+
+        <button id="btn-restart" class="btn btn-ghost" type="button">
+          다시 시작
+        </button>
+        <button id="btn-quick-upload" class="btn btn-accent" type="button">
+          이미지 업로드
+        </button>
+      </div>
+    </section>
+
+    <main class="stage" id="stage">
+      <div id="board-stage" class="board-stage">
+        <img id="bg-image" class="board-bg" alt="배경 이미지" draggable="false" />
+        <div
+          id="board-grid"
+          class="board-grid"
+          role="grid"
+          aria-label="지뢰찾기 보드"
+        ></div>
+      </div>
+
+      <div id="status-bar" class="status-bar" hidden>
+        <div class="status-copy">
+          <strong id="status-title">클리어!</strong>
+          <span id="status-sub">00:00</span>
+        </div>
+        <div class="status-actions">
+          <button id="btn-next-image" class="btn btn-accent" type="button">
+            다음 이미지
+          </button>
+          <button id="btn-clean-view" class="btn btn-secondary" type="button">
+            원본만 보기
+          </button>
+          <button id="btn-status-retry" class="btn btn-ghost" type="button">
+            다시 플레이
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <input
+      id="file-input"
+      type="file"
+      accept="image/*"
+      multiple
+      hidden
+    />
+
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+    <aside
+      id="gallery-panel"
+      class="drawer"
+      aria-labelledby="gallery-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <h2 id="gallery-title">배경 이미지 대기열</h2>
+          <p class="drawer-sub">클리어한 뒤 다음 이미지로 바로 이어갈 수 있습니다.</p>
+        </div>
+        <button
+          class="icon-close"
+          type="button"
+          data-close-drawer
+          aria-label="닫기"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div id="upload-zone" class="upload-zone" tabindex="0" role="button">
+        <strong>여기를 클릭하거나 이미지를 드래그하세요</strong>
+        <span>여러 장의 이미지를 한 번에 올릴 수 있습니다. 이미지는 브라우저에서만 처리되며 서버로 전송되지 않습니다.</span>
+      </div>
+
+      <ul id="image-list" class="image-list"></ul>
+
+      <div class="drawer-footer">
+        <button id="btn-restore-samples" class="btn btn-ghost" type="button">
+          샘플 복원
+        </button>
+        <button class="btn btn-secondary" type="button" data-close-drawer>
+          닫기
+        </button>
+      </div>
+    </aside>
+
+    <aside
+      id="settings-panel"
+      class="drawer"
+      aria-labelledby="settings-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <h2 id="settings-title">보드 설정</h2>
+          <p class="drawer-sub">이미지 원본 비율에 맞춰 타일 비율이 자동 계산됩니다.</p>
+        </div>
+        <button
+          class="icon-close"
+          type="button"
+          data-close-drawer
+          aria-label="닫기"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="settings-body">
+        <div class="preset-group">
+          <span class="field-label">프리셋</span>
+          <div class="preset-grid">
+            <button class="preset-btn" type="button" data-cols="6" data-rows="6" data-mines="5">
+              미니 (6×6 · 5)
+            </button>
+            <button class="preset-btn" type="button" data-cols="9" data-rows="9" data-mines="10">
+              초급 (9×9 · 10)
+            </button>
+            <button class="preset-btn" type="button" data-cols="12" data-rows="12" data-mines="24">
+              중급 (12×12 · 24)
+            </button>
+            <button class="preset-btn" type="button" data-cols="16" data-rows="16" data-mines="45">
+              고급 (16×16 · 45)
+            </button>
+          </div>
+        </div>
+
+        <div class="input-grid">
+          <label class="field">
+            <span class="field-label">가로 칸 수 (4~30)</span>
+            <input id="input-cols" type="number" min="4" max="30" value="10" />
+          </label>
+          <label class="field">
+            <span class="field-label">세로 칸 수 (4~30)</span>
+            <input id="input-rows" type="number" min="4" max="30" value="10" />
+          </label>
+          <label class="field">
+            <span class="field-label">지뢰 수</span>
+            <input id="input-mines" type="number" min="1" max="899" value="15" />
+          </label>
+        </div>
+
+        <div id="ratio-preview" class="ratio-preview">
+          이미지 비율 2:3 · 10×10 → 타일 비율 2:3 (0.67:1)
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button class="btn btn-ghost" type="button" data-close-drawer>
+          취소
+        </button>
+        <button id="btn-apply-settings" class="btn btn-accent" type="button">
+          적용하고 새 게임
+        </button>
+      </div>
+    </aside>
+
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div class="drop-overlay-box">
+        <strong>이미지를 놓아 대기열에 추가</strong>
+        <span>여러 파일을 한 번에 업로드할 수 있습니다</span>
+      </div>
+    </div>
+  </body>
+</html>
