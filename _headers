@@ -11,3 +11,9 @@
 
 /CrowMineSweeper/*
   Cache-Control: no-cache, max-age=0, must-revalidate
+
+/girlsweeper
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/girlsweeper/*
+  Cache-Control: no-cache, max-age=0, must-revalidate

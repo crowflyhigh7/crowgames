@@ -912,6 +912,7 @@
 
   [els.inputCols, els.inputRows].forEach((input) => {
     input.addEventListener('input', syncMinesFromDimensions);
+    input.addEventListener('change', syncMinesFromDimensions);
   });
   els.inputMines.addEventListener('input', updateRatioPreview);
   els.btnApplySettings.addEventListener('click', applySettings);
