@@ -590,6 +590,7 @@
       groupOrder,
       nextGroupId,
       solved: false,
+      solvedAt: 0,
       startTime: Date.now(),
       elapsedMs: 0,
     };
@@ -690,11 +691,13 @@
     let maxX = puzzle.boardW;
     let maxY = puzzle.boardH;
 
-    for (const p of puzzle.pieces) {
-      minX = Math.min(minX, p.x - puzzle.pad * 0.5);
-      minY = Math.min(minY, p.y - puzzle.pad * 0.5);
-      maxX = Math.max(maxX, p.x + puzzle.pieceW + puzzle.pad * 0.5);
-      maxY = Math.max(maxY, p.y + puzzle.pieceH + puzzle.pad * 0.5);
+    if (!puzzle.solved) {
+      for (const p of puzzle.pieces) {
+        minX = Math.min(minX, p.x - puzzle.pad * 0.5);
+        minY = Math.min(minY, p.y - puzzle.pad * 0.5);
+        maxX = Math.max(maxX, p.x + puzzle.pieceW + puzzle.pad * 0.5);
+        maxY = Math.max(maxY, p.y + puzzle.pieceH + puzzle.pad * 0.5);
+      }
     }
 
     const contentW = Math.max(100, maxX - minX);
@@ -872,6 +875,7 @@
     if (puzzle.groups.size !== 1) return;
 
     puzzle.solved = true;
+    puzzle.solvedAt = performance.now();
     puzzle.elapsedMs = Date.now() - puzzle.startTime;
     stopTimer();
 
@@ -884,6 +888,7 @@
     playWinSound();
     spawnConfetti();
     fitCameraToWorkspace();
+    requestRender();
 
     winPiecesText.textContent = `${puzzle.pieces.length}조각 (${puzzle.cols}×${puzzle.rows})`;
     winTimeText.textContent = formatDuration(puzzle.elapsedMs);
@@ -962,58 +967,81 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
+    let needsMoreFrames = false;
+
     if (puzzle) {
       ctx.save();
       ctx.translate(camX, camY);
       ctx.scale(zoom, zoom);
 
-      // Tabletop board mat
-      ctx.fillStyle = 'rgba(20, 28, 44, 0.85)';
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.lineWidth = 2 / zoom;
-      ctx.fillRect(0, 0, puzzle.boardW, puzzle.boardH);
-      ctx.strokeRect(0, 0, puzzle.boardW, puzzle.boardH);
+      const solvedReveal =
+        puzzle.solved && sourceCanvas
+          ? Math.min(1, Math.max(0, (now - puzzle.solvedAt) / 500))
+          : 0;
 
-      // Subtle grid guide on board mat
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
-      ctx.lineWidth = 1 / zoom;
-      ctx.beginPath();
-      for (let c = 1; c < puzzle.cols; c += 1) {
-        const x = c * puzzle.pieceW;
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, puzzle.boardH);
+      if (solvedReveal < 1) {
+        // Tabletop board mat
+        ctx.fillStyle = 'rgba(20, 28, 44, 0.85)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 2 / zoom;
+        ctx.fillRect(0, 0, puzzle.boardW, puzzle.boardH);
+        ctx.strokeRect(0, 0, puzzle.boardW, puzzle.boardH);
+
+        // Subtle grid guide on board mat
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+        ctx.lineWidth = 1 / zoom;
+        ctx.beginPath();
+        for (let c = 1; c < puzzle.cols; c += 1) {
+          const x = c * puzzle.pieceW;
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, puzzle.boardH);
+        }
+        for (let r = 1; r < puzzle.rows; r += 1) {
+          const y = r * puzzle.pieceH;
+          ctx.moveTo(0, y);
+          ctx.lineTo(puzzle.boardW, y);
+        }
+        ctx.stroke();
+
+        // Pieces ordered bottom-to-top by group
+        const drawW = puzzle.pieceW + puzzle.pad * 2;
+        const drawH = puzzle.pieceH + puzzle.pad * 2;
+        const activeDragGid = dragState && dragState.type === 'group' ? dragState.groupId : null;
+
+        for (const gid of puzzle.groupOrder) {
+          const set = puzzle.groups.get(gid);
+          if (!set) continue;
+          const isDragging = gid === activeDragGid;
+
+          if (isDragging) {
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            ctx.shadowBlur = 16;
+            ctx.shadowOffsetY = 6;
+          }
+
+          for (const p of set) {
+            ctx.drawImage(p.sprite, p.x - puzzle.pad, p.y - puzzle.pad, drawW, drawH);
+          }
+
+          if (isDragging) {
+            ctx.restore();
+          }
+        }
       }
-      for (let r = 1; r < puzzle.rows; r += 1) {
-        const y = r * puzzle.pieceH;
-        ctx.moveTo(0, y);
-        ctx.lineTo(puzzle.boardW, y);
-      }
-      ctx.stroke();
 
-      // Pieces ordered bottom-to-top by group
-      const drawW = puzzle.pieceW + puzzle.pad * 2;
-      const drawH = puzzle.pieceH + puzzle.pad * 2;
-      const activeDragGid = dragState && dragState.type === 'group' ? dragState.groupId : null;
-
-      for (const gid of puzzle.groupOrder) {
-        const set = puzzle.groups.get(gid);
-        if (!set) continue;
-        const isDragging = gid === activeDragGid;
-
-        if (isDragging) {
-          ctx.save();
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-          ctx.shadowBlur = 16;
-          ctx.shadowOffsetY = 6;
+      if (puzzle.solved && sourceCanvas) {
+        ctx.save();
+        if (solvedReveal >= 1) {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+          ctx.shadowBlur = 24;
+          ctx.shadowOffsetY = 8;
+        } else {
+          ctx.globalAlpha = solvedReveal;
+          needsMoreFrames = true;
         }
-
-        for (const p of set) {
-          ctx.drawImage(p.sprite, p.x - puzzle.pad, p.y - puzzle.pad, drawW, drawH);
-        }
-
-        if (isDragging) {
-          ctx.restore();
-        }
+        ctx.drawImage(sourceCanvas, 0, 0, puzzle.boardW, puzzle.boardH);
+        ctx.restore();
       }
 
       // Snap glow flashes
@@ -1057,7 +1085,7 @@
 
     ctx.restore();
 
-    if (snapFlashes.length > 0 || confetti.length > 0) {
+    if (needsMoreFrames || snapFlashes.length > 0 || confetti.length > 0) {
       requestRender();
     }
   }
