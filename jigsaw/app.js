@@ -9,7 +9,10 @@
 
   const progressText = document.getElementById('progressText');
   const timerText = document.getElementById('timerText');
+  const boardOptionBtn = document.getElementById('boardOptionBtn');
+  const boardOptionText = document.getElementById('boardOptionText');
   const openSetupBtn = document.getElementById('openSetupBtn');
+  const openPackBtn = document.getElementById('openPackBtn');
   const previewToggleBtn = document.getElementById('previewToggleBtn');
   const scatterBtn = document.getElementById('scatterBtn');
   const resetViewBtn = document.getElementById('resetViewBtn');
@@ -25,6 +28,9 @@
 
   const setupModal = document.getElementById('setupModal');
   const cancelSetupBtn = document.getElementById('cancelSetupBtn');
+  const packCountBadge = document.getElementById('packCountBadge');
+  const setupEditPackBtn = document.getElementById('setupEditPackBtn');
+  const packStrip = document.getElementById('packStrip');
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('fileInput');
   const dropzoneEmpty = document.getElementById('dropzoneEmpty');
@@ -47,6 +53,7 @@
   const winThumbImg = document.getElementById('winThumbImg');
   const winPiecesText = document.getElementById('winPiecesText');
   const winTimeText = document.getElementById('winTimeText');
+  const winNextBtn = document.getElementById('winNextBtn');
   const replaySameBtn = document.getElementById('replaySameBtn');
   const winNewBtn = document.getElementById('winNewBtn');
   const dismissWinBtn = document.getElementById('dismissWinBtn');
@@ -57,6 +64,17 @@
   let sourceImageUrl = null;
   let currentFileName = '';
   let activePreset = 24;
+  let packImages = [];
+  let selectedPackId = null;
+  let activePackId = null;
+  const GAME_KEY = 'jigsaw';
+  let savedLastImageId = null;
+
+  function rememberImageId(id) {
+    if (!window.CrowImagePack || !id || id === savedLastImageId) return;
+    savedLastImageId = id;
+    window.CrowImagePack.setLastImageId(GAME_KEY, id);
+  }
 
   // Crop state (normalized [0..1] in rawCanvas)
   let cropRect = { x: 0, y: 0, w: 1, h: 1 };
@@ -254,6 +272,9 @@
     const { cols, rows } = getClampedGrid();
     const total = cols * rows;
     totalPiecesBadge.textContent = `총 ${total}조각`;
+    if (!puzzle && boardOptionText) {
+      boardOptionText.textContent = `${cols}×${rows} · ${total}조각`;
+    }
 
     presetBtns.forEach((btn) => {
       const val = Number(btn.dataset.preset);
@@ -346,61 +367,144 @@
     gctx.restore();
   }
 
+  function applyLoadedImage(img, displayName, srcUrl, packId = null) {
+    currentFileName = displayName || '업로드 이미지';
+    selectedPackId = packId;
+
+    const maxDim = 2048;
+    let w = img.naturalWidth;
+    let h = img.naturalHeight;
+    if (Math.max(w, h) > maxDim) {
+      const scale = maxDim / Math.max(w, h);
+      w = Math.round(w * scale);
+      h = Math.round(h * scale);
+    }
+
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+    octx.drawImage(img, 0, 0, w, h);
+    rawCanvas = off;
+    sourceCanvas = off;
+
+    cropRect = { x: 0, y: 0, w: 1, h: 1 };
+    cropAspectRatio = null;
+    cropRatioBtns.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.ratio === 'free');
+    });
+
+    if (sourceImageUrl && sourceImageUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(sourceImageUrl);
+    }
+    sourceImageUrl = srcUrl;
+
+    setupPreviewImg.onload = () => {
+      updateGridTotalAndPreview();
+    };
+    setupPreviewImg.src = srcUrl;
+    refPreviewImg.src = srcUrl;
+    winThumbImg.src = srcUrl;
+
+    dropzoneEmpty.hidden = true;
+    previewWrap.hidden = false;
+    dropzone.classList.add('has-image');
+    imageInfoText.textContent = `${currentFileName} (${img.naturalWidth}×${img.naturalHeight})`;
+    startBtn.disabled = false;
+
+    if (activePreset) {
+      const { cols, rows } = computePresetGrid(activePreset, w / h);
+      colsInput.value = String(cols);
+      rowsInput.value = String(rows);
+    }
+
+    renderPackStrip();
+    requestAnimationFrame(() => updateGridTotalAndPreview());
+  }
+
+  function loadImageFromUrl(url, name, packId = null) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        applyLoadedImage(img, name, url, packId);
+        resolve();
+      };
+      img.onerror = () => {
+        reject(new Error('이미지를 불러올 수 없습니다.'));
+      };
+      img.src = url;
+    });
+  }
+
+  function renderPackStrip() {
+    if (!packStrip || !packCountBadge) return;
+    packCountBadge.textContent = `${packImages.length}장`;
+    packStrip.innerHTML = '';
+
+    if (packImages.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'pack-empty';
+      empty.textContent = '공용 이미지 묶음이 비어 있습니다. "묶음 편집"으로 이미지를 추가해 보세요.';
+      packStrip.appendChild(empty);
+      return;
+    }
+
+    packImages.forEach((img, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pack-thumb-btn' + (img.id === selectedPackId ? ' is-active' : '');
+      btn.title = `${img.name} (${img.width}×${img.height})`;
+
+      const thumb = document.createElement('img');
+      thumb.src = img.url;
+      thumb.alt = img.name;
+
+      const idxBadge = document.createElement('span');
+      idxBadge.className = 'pack-thumb-idx';
+      idxBadge.textContent = `#${idx + 1}`;
+
+      btn.append(thumb, idxBadge);
+      btn.addEventListener('click', () => {
+        rememberImageId(img.id);
+        loadImageFromUrl(img.url, img.name, img.id).catch((err) => {
+          alert(err.message);
+        });
+      });
+      packStrip.appendChild(btn);
+    });
+  }
+
+  function updateWinNextButton() {
+    if (!winNextBtn) return;
+    const hasNext =
+      packImages.length > 1 &&
+      Boolean(activePackId) &&
+      packImages.some((item) => item.id === activePackId);
+    winNextBtn.hidden = !hasNext;
+  }
+
+  function openPackEditor() {
+    if (!window.CrowImagePack) return;
+    window.CrowImagePack.openManager({
+      selectedId: selectedPackId || activePackId,
+      onSelect: (img) => {
+        winModal.hidden = true;
+        setupModal.hidden = false;
+        rememberImageId(img.id);
+        loadImageFromUrl(img.url, img.name, img.id).catch((err) => {
+          alert(err.message);
+        });
+      },
+    });
+  }
+
   function loadImageFile(file) {
     if (!file || !file.type.startsWith('image/')) return;
-    currentFileName = file.name || '업로드 이미지';
-
     const objectUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const maxDim = 2048;
-      let w = img.naturalWidth;
-      let h = img.naturalHeight;
-      if (Math.max(w, h) > maxDim) {
-        const scale = maxDim / Math.max(w, h);
-        w = Math.round(w * scale);
-        h = Math.round(h * scale);
-      }
-
-      const off = document.createElement('canvas');
-      off.width = w;
-      off.height = h;
-      const octx = off.getContext('2d');
-      octx.drawImage(img, 0, 0, w, h);
-      rawCanvas = off;
-      sourceCanvas = off;
-
-      cropRect = { x: 0, y: 0, w: 1, h: 1 };
-      cropAspectRatio = null;
-      cropRatioBtns.forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.ratio === 'free');
-      });
-
-      if (sourceImageUrl) {
-        URL.revokeObjectURL(sourceImageUrl);
-      }
-      sourceImageUrl = objectUrl;
-
-      setupPreviewImg.onload = () => {
-        updateGridTotalAndPreview();
-      };
-      setupPreviewImg.src = objectUrl;
-      refPreviewImg.src = objectUrl;
-      winThumbImg.src = objectUrl;
-
-      dropzoneEmpty.hidden = true;
-      previewWrap.hidden = false;
-      dropzone.classList.add('has-image');
-      imageInfoText.textContent = `${currentFileName} (${img.naturalWidth}×${img.naturalHeight})`;
-      startBtn.disabled = false;
-
-      if (activePreset) {
-        const { cols, rows } = computePresetGrid(activePreset, w / h);
-        colsInput.value = String(cols);
-        rowsInput.value = String(rows);
-      }
-
-      requestAnimationFrame(() => updateGridTotalAndPreview());
+      applyLoadedImage(img, file.name || '업로드 이미지', objectUrl, null);
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
@@ -487,9 +591,17 @@
   // --- Puzzle Creation ---
   function startNewPuzzle() {
     if (!rawCanvas) return;
+    activePackId = selectedPackId;
+    if (activePackId) {
+      rememberImageId(activePackId);
+    }
+    updateWinNextButton();
     buildCroppedSourceCanvas();
     if (!sourceCanvas) return;
     const { cols, rows } = getClampedGrid();
+    if (boardOptionText) {
+      boardOptionText.textContent = `${cols}×${rows} · ${cols * rows}조각`;
+    }
 
     const maxBoardW = 760;
     const maxBoardH = 540;
@@ -892,11 +1004,11 @@
 
     winPiecesText.textContent = `${puzzle.pieces.length}조각 (${puzzle.cols}×${puzzle.rows})`;
     winTimeText.textContent = formatDuration(puzzle.elapsedMs);
-    setTimeout(() => {
-      if (puzzle && puzzle.solved) {
-        winModal.hidden = false;
-      }
-    }, 650);
+    updateWinNextButton();
+    if (activePackId && packImages.length > 0 && window.CrowImagePack) {
+      const nextImg = window.CrowImagePack.getNextImage(packImages, activePackId);
+      rememberImageId(nextImg?.id);
+    }
   }
 
   function spawnConfetti() {
@@ -1133,8 +1245,11 @@
       } else {
         dragState = {
           type: 'pan',
+          startX: pt.x,
+          startY: pt.y,
           lastX: pt.x,
           lastY: pt.y,
+          moved: false,
         };
         canvas.classList.add('dragging');
       }
@@ -1180,6 +1295,9 @@
       dragState.lastWorldY = world.y;
       requestRender();
     } else if (dragState.type === 'pan') {
+      if (!dragState.moved && Math.hypot(pt.x - dragState.startX, pt.y - dragState.startY) > 10) {
+        dragState.moved = true;
+      }
       camX += pt.x - dragState.lastX;
       camY += pt.y - dragState.lastY;
       dragState.lastX = pt.x;
@@ -1198,6 +1316,23 @@
     if (activePointers.size === 0 && dragState) {
       if (dragState.type === 'group') {
         trySnapGroup(dragState.groupId);
+      } else if (
+        dragState.type === 'pan' &&
+        !dragState.moved &&
+        puzzle &&
+        puzzle.solved &&
+        winModal.hidden &&
+        setupModal.hidden
+      ) {
+        const world = screenToWorld(dragState.startX, dragState.startY);
+        if (
+          world.x >= 0 &&
+          world.x <= puzzle.boardW &&
+          world.y >= 0 &&
+          world.y <= puzzle.boardH
+        ) {
+          winModal.hidden = false;
+        }
       }
       dragState = null;
       canvas.classList.remove('dragging');
@@ -1226,8 +1361,26 @@
     requestAnimationFrame(() => updateGridTotalAndPreview());
   });
 
+  if (boardOptionBtn) {
+    boardOptionBtn.addEventListener('click', () => {
+      setupModal.hidden = false;
+      requestAnimationFrame(() => updateGridTotalAndPreview());
+    });
+  }
+
+  if (openPackBtn) {
+    openPackBtn.addEventListener('click', openPackEditor);
+  }
+  if (setupEditPackBtn) {
+    setupEditPackBtn.addEventListener('click', openPackEditor);
+  }
+
   cancelSetupBtn.addEventListener('click', () => {
-    if (puzzle) {
+    setupModal.hidden = true;
+  });
+
+  setupModal.addEventListener('click', (e) => {
+    if (e.target === setupModal) {
       setupModal.hidden = true;
     }
   });
@@ -1564,6 +1717,21 @@
   });
 
   // Win modal buttons
+  if (winNextBtn) {
+    winNextBtn.addEventListener('click', async () => {
+      if (packImages.length === 0) return;
+      const curIdx = packImages.findIndex((item) => item.id === activePackId);
+      const nextIdx = curIdx >= 0 ? (curIdx + 1) % packImages.length : 0;
+      const nextImg = packImages[nextIdx];
+      try {
+        await loadImageFromUrl(nextImg.url, nextImg.name, nextImg.id);
+        startNewPuzzle();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  }
+
   replaySameBtn.addEventListener('click', () => {
     startNewPuzzle();
   });
@@ -1586,7 +1754,7 @@
     ) {
       return;
     }
-    if (event.key === 'Escape' && !setupModal.hidden && puzzle) {
+    if (event.key === 'Escape' && !setupModal.hidden) {
       setupModal.hidden = true;
     } else if (event.key === 'r' || event.key === 'R') {
       fitCameraToWorkspace();
@@ -1606,4 +1774,41 @@
   // Initial setup
   resizeCanvas();
   updateGridTotalAndPreview();
+  renderPackStrip();
+
+  if (window.CrowImagePack) {
+    window.CrowImagePack.subscribe((images) => {
+      const prevUrl =
+        selectedPackId && packImages.find((i) => i.id === selectedPackId)?.url;
+      packImages = Array.isArray(images) ? images : [];
+      renderPackStrip();
+      updateWinNextButton();
+
+      if (selectedPackId) {
+        const updated = packImages.find((i) => i.id === selectedPackId);
+        if (updated && updated.url !== prevUrl && setupModal && !setupModal.hidden) {
+          loadImageFromUrl(updated.url, updated.name, updated.id).catch(() => {});
+        }
+      }
+    });
+
+    Promise.all([
+      window.CrowImagePack.list(),
+      window.CrowImagePack.getLastImageId(GAME_KEY),
+    ])
+      .then(([images, lastImageId]) => {
+        packImages = Array.isArray(images) ? images : [];
+        savedLastImageId = lastImageId || null;
+        renderPackStrip();
+        if (!rawCanvas && packImages.length > 0) {
+          const target =
+            (lastImageId && packImages.find((item) => item.id === lastImageId)) ||
+            packImages[0];
+          loadImageFromUrl(target.url, target.name, target.id).catch(() => {});
+        }
+      })
+      .catch(() => {
+        // Ignore server unavailability; local upload still works.
+      });
+  }
 })();

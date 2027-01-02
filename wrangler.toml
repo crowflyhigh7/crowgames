@@ -6,3 +6,7 @@ pages_build_output_dir = "dist"
 binding = "DB"
 database_name = "crowgames-db"
 database_id = "33ba0393-1924-4db1-a96b-6eb6d96ea314"
+
+[[r2_buckets]]
+binding = "IMAGES_BUCKET"
+bucket_name = "crowgames-images"

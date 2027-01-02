@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>GirlBrix | CrowGames</title>
+    <meta
+      name="description"
+      content="공용 이미지 묶음을 배경으로 즐기는 1976 레트로 아케이드 스타일 벽돌깨기 게임"
+    />
+    <link rel="stylesheet" href="../shared/game-nav.css" />
+    <link rel="stylesheet" href="../shared/image-pack.css?v=2" />
+    <link rel="stylesheet" href="./style.css?v=3" />
+    <script defer src="../shared/image-pack.js?v=3"></script>
+    <script defer src="./app.js?v=3"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-left">
+        <a
+          class="crowgames-home crowgames-home--retro"
+          href="../"
+          aria-label="CrowGames 홈으로"
+          title="CrowGames 홈으로"
+          >홈</a
+        >
+        <div class="brand-title">
+          <h1>GIRLBRIX</h1>
+          <span id="image-pill" class="image-pill">1 / 3 · SAMPLE 01</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-gallery" class="btn" type="button">
+          이미지 <span id="queue-badge" class="badge">3</span>
+        </button>
+        <button id="btn-pack-editor" class="btn" type="button">
+          묶음 편집
+        </button>
+        <button id="btn-settings" class="btn" type="button">
+          보드 설정
+        </button>
+        <button id="btn-sound" class="btn" type="button" aria-pressed="true">
+          SFX ON
+        </button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="게임 상태 및 조작">
+      <div class="hud-stats">
+        <button
+          id="board-option-chip"
+          class="stat-chip stat-chip-btn"
+          type="button"
+          title="현재 보드 설정 (클릭하여 변경)"
+        >
+          <span class="stat-label">보드</span>
+          <strong id="board-option">10×10 · 1.0x</strong>
+        </button>
+        <div class="stat-chip" title="파괴 진행률">
+          <span class="stat-label">진행</span>
+          <strong id="progress-pct">0%</strong>
+        </div>
+        <div class="stat-chip" title="남은 라이프">
+          <span class="stat-label">LIFE</span>
+          <strong id="lives-display">♥♥♥</strong>
+        </div>
+        <div class="stat-chip" title="현재 점수">
+          <span class="stat-label">SCORE</span>
+          <strong id="score-display">0</strong>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-pause" class="btn" type="button">일시정지</button>
+        <button id="btn-restart" class="btn" type="button">다시 시작</button>
+      </div>
+    </section>
+
+    <div class="progress-strip" aria-label="진행률 및 속도 단계">
+      <span id="speed-stage-badge" class="speed-stage-badge">SPD LV.1 (1.00x)</span>
+      <div
+        id="progress-track"
+        class="progress-track"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div id="progress-fill" class="progress-fill"></div>
+        <span class="progress-tick" style="left: 20%"></span>
+        <span class="progress-tick" style="left: 40%"></span>
+        <span class="progress-tick" style="left: 60%"></span>
+        <span class="progress-tick" style="left: 80%"></span>
+      </div>
+      <span id="progress-strip-pct" class="progress-strip-pct">0%</span>
+    </div>
+
+    <main class="stage" id="stage">
+      <div id="canvas-frame" class="canvas-frame">
+        <canvas id="game-canvas" aria-label="GirlBrix 게임 화면"></canvas>
+        <div id="start-hint" class="start-hint">
+          <span>CLICK OR SPACE TO LAUNCH</span>
+        </div>
+        <div id="pause-overlay" class="pause-overlay" hidden>
+          <strong>PAUSED</strong>
+          <span>P / ESC 또는 클릭하여 계속</span>
+        </div>
+      </div>
+
+      <div id="status-bar" class="status-bar" hidden>
+        <div class="status-copy">
+          <strong id="status-title">STAGE CLEAR!</strong>
+          <span id="status-sub">SCORE 0</span>
+        </div>
+        <div class="status-actions">
+          <button id="btn-next-image" class="btn btn-primary" type="button">
+            다음 이미지
+          </button>
+          <button id="btn-clean-view" class="btn" type="button">
+            원본만 보기
+          </button>
+          <button id="btn-status-retry" class="btn" type="button">
+            다시 플레이
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+    <aside
+      id="gallery-panel"
+      class="drawer"
+      aria-labelledby="gallery-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <h2 id="gallery-title">배경 이미지 대기열</h2>
+          <p class="drawer-sub">클리어한 뒤 다음 이미지로 바로 이어갈 수 있습니다.</p>
+        </div>
+        <button class="icon-close" type="button" data-close-drawer aria-label="닫기">
+          ✕
+        </button>
+      </div>
+
+      <ul id="image-list" class="image-list"></ul>
+
+      <div class="drawer-footer">
+        <button id="btn-drawer-pack-editor" class="btn btn-primary" type="button">
+          이미지 묶음 편집
+        </button>
+        <button class="btn" type="button" data-close-drawer>닫기</button>
+      </div>
+    </aside>
+
+    <aside
+      id="settings-panel"
+      class="drawer"
+      aria-labelledby="settings-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <h2 id="settings-title">보드 설정</h2>
+          <p class="drawer-sub">블록 개수와 공 속도를 조절합니다. (배경 전체를 덮도록 자동 배치)</p>
+        </div>
+        <button class="icon-close" type="button" data-close-drawer aria-label="닫기">
+          ✕
+        </button>
+      </div>
+
+      <div class="settings-body">
+        <div class="preset-group">
+          <span class="field-label">블록 프리셋</span>
+          <div class="preset-grid">
+            <button class="preset-btn" type="button" data-cols="6" data-rows="6">6×6</button>
+            <button class="preset-btn" type="button" data-cols="8" data-rows="8">8×8</button>
+            <button class="preset-btn" type="button" data-cols="10" data-rows="10">10×10</button>
+            <button class="preset-btn" type="button" data-cols="12" data-rows="12">12×12</button>
+            <button class="preset-btn" type="button" data-cols="14" data-rows="14">14×14</button>
+          </div>
+        </div>
+
+        <div class="input-grid">
+          <label class="field">
+            <span class="field-label">가로 블록 (4~20)</span>
+            <input id="input-cols" type="number" min="4" max="20" value="10" />
+          </label>
+          <label class="field">
+            <span class="field-label">세로 블록 (4~20)</span>
+            <input id="input-rows" type="number" min="4" max="20" value="10" />
+          </label>
+        </div>
+
+        <div class="speed-group">
+          <span class="field-label">공 속도</span>
+          <div class="speed-grid" role="group" aria-label="공 속도">
+            <button class="speed-btn" type="button" data-speed="0.85" aria-pressed="false">
+              0.85x 여유
+            </button>
+            <button class="speed-btn is-active" type="button" data-speed="1" aria-pressed="true">
+              1.0x 표준
+            </button>
+            <button class="speed-btn" type="button" data-speed="1.25" aria-pressed="false">
+              1.25x 빠름
+            </button>
+            <button class="speed-btn" type="button" data-speed="1.5" aria-pressed="false">
+              1.5x 광속
+            </button>
+          </div>
+        </div>
+
+        <div class="toughness-group">
+          <span class="field-label">블록 강도</span>
+          <div class="speed-grid" role="group" aria-label="블록 강도">
+            <button class="tough-btn is-active" type="button" data-tough="mixed" aria-pressed="true">
+              1~3타 혼합
+            </button>
+            <button class="tough-btn" type="button" data-tough="single" aria-pressed="false">
+              1타만
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button class="btn" type="button" data-close-drawer>취소</button>
+        <button id="btn-apply-settings" class="btn btn-primary" type="button">
+          적용하고 새 게임
+        </button>
+      </div>
+    </aside>
+  </body>
+</html>

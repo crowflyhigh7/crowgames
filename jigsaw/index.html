@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Jigsaw Puzzle — CrowGames</title>
     <link rel="stylesheet" href="../shared/game-nav.css" />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="../shared/image-pack.css?v=2" />
+    <link rel="stylesheet" href="./style.css?v=4" />
   </head>
   <body>
     <header class="topbar">
@@ -24,6 +25,10 @@
       </div>
 
       <div class="topbar-stats" aria-live="polite">
+        <button type="button" class="stat-pill stat-pill-btn" id="boardOptionBtn" title="현재 퍼즐 크기 (클릭하여 변경)">
+          <span class="stat-label">보드</span>
+          <strong id="boardOptionText">6×4 · 24조각</strong>
+        </button>
         <span class="stat-pill" title="완성 진행도">
           <span class="stat-label">진행</span>
           <strong id="progressText">0 / 0</strong>
@@ -36,6 +41,7 @@
 
       <div class="topbar-actions">
         <button type="button" class="btn btn-primary" id="openSetupBtn">새 퍼즐</button>
+        <button type="button" class="btn" id="openPackBtn">묶음 편집</button>
         <button
           type="button"
           class="btn"
@@ -101,73 +107,89 @@
             class="icon-close"
             id="cancelSetupBtn"
             aria-label="설정 창 닫기"
-            hidden
           >
             ✕
           </button>
         </div>
 
-        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="그림 파일 선택 또는 끌어다 놓기">
-          <input type="file" id="fileInput" accept="image/*" hidden />
-          <div class="dropzone-empty" id="dropzoneEmpty">
-            <div class="drop-icon" aria-hidden="true">🖼️</div>
-            <p class="drop-main">클릭하거나 그림을 끌어다 놓으세요</p>
-            <p class="drop-hint">JPG, PNG, WebP 지원 · 클립보드 붙여넣기(Ctrl+V) 가능</p>
-          </div>
-          <div class="preview-wrap" id="previewWrap" hidden>
-            <div class="preview-stage">
-              <img id="setupPreviewImg" alt="선택한 퍼즐 이미지 미리보기" />
-              <canvas id="cropOverlayCanvas" aria-label="이미지 자르기 영역 조절"></canvas>
-            </div>
-            <div class="crop-toolbar" aria-label="이미지 자르기 비율">
-              <div class="crop-ratios" role="group" aria-label="자르기 비율 선택">
-                <button type="button" class="crop-ratio-btn active" data-ratio="free">자유</button>
-                <button type="button" class="crop-ratio-btn" data-ratio="1">1:1</button>
-                <button type="button" class="crop-ratio-btn" data-ratio="1.3333">4:3</button>
-                <button type="button" class="crop-ratio-btn" data-ratio="1.7778">16:9</button>
+        <div class="setup-body">
+          <div class="setup-col-preview">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="그림 파일 선택 또는 끌어다 놓기">
+              <input type="file" id="fileInput" accept="image/*" hidden />
+              <div class="dropzone-empty" id="dropzoneEmpty">
+                <div class="drop-icon" aria-hidden="true">🖼️</div>
+                <p class="drop-main">클릭하거나 그림을 끌어다 놓으세요</p>
+                <p class="drop-hint">JPG, PNG, WebP 지원 · 클립보드 붙여넣기(Ctrl+V) 가능</p>
               </div>
-              <button type="button" class="btn btn-sm" id="resetCropBtn">전체 복원</button>
-            </div>
-            <div class="preview-meta">
-              <div class="meta-texts">
-                <span id="imageInfoText"></span>
-                <span id="cropInfoText" class="crop-info"></span>
+              <div class="preview-wrap" id="previewWrap" hidden>
+                <div class="preview-stage">
+                  <img id="setupPreviewImg" alt="선택한 퍼즐 이미지 미리보기" />
+                  <canvas id="cropOverlayCanvas" aria-label="이미지 자르기 영역 조절"></canvas>
+                </div>
+                <div class="crop-toolbar" aria-label="이미지 자르기 비율">
+                  <div class="crop-ratios" role="group" aria-label="자르기 비율 선택">
+                    <button type="button" class="crop-ratio-btn active" data-ratio="free">자유</button>
+                    <button type="button" class="crop-ratio-btn" data-ratio="1">1:1</button>
+                    <button type="button" class="crop-ratio-btn" data-ratio="1.3333">4:3</button>
+                    <button type="button" class="crop-ratio-btn" data-ratio="1.7778">16:9</button>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="resetCropBtn">전체 복원</button>
+                </div>
+                <div class="preview-meta">
+                  <div class="meta-texts">
+                    <span id="imageInfoText"></span>
+                    <span id="cropInfoText" class="crop-info"></span>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="changeImageBtn">다른 그림 선택</button>
+                </div>
               </div>
-              <button type="button" class="btn btn-sm" id="changeImageBtn">다른 그림 선택</button>
             </div>
           </div>
-        </div>
 
-        <section class="piece-section" aria-label="퍼즐 조각 수 선택">
-          <div class="section-row">
-            <span class="section-label">조각 수 프리셋</span>
-            <span class="total-badge" id="totalPiecesBadge">총 24조각</span>
-          </div>
-          <div class="preset-group" role="group" aria-label="기본 조각 수">
-            <button type="button" class="preset-btn" data-preset="12">12조각</button>
-            <button type="button" class="preset-btn active" data-preset="24">24조각</button>
-            <button type="button" class="preset-btn" data-preset="48">48조각</button>
-            <button type="button" class="preset-btn" data-preset="100">100조각</button>
-          </div>
+          <div class="setup-col-controls">
+            <section class="pack-section" id="packSection" aria-label="공용 이미지 묶음">
+              <div class="pack-head">
+                <div class="pack-title-row">
+                  <span class="section-label">공용 이미지 묶음</span>
+                  <span class="total-badge" id="packCountBadge">0장</span>
+                </div>
+                <button type="button" class="btn btn-sm" id="setupEditPackBtn">묶음 편집</button>
+              </div>
+              <div class="pack-strip" id="packStrip"></div>
+            </section>
 
-          <div class="custom-grid-row">
-            <label class="grid-field">
-              <span>가로 (열)</span>
-              <input type="number" id="colsInput" min="2" max="20" value="6" />
-            </label>
-            <span class="grid-times" aria-hidden="true">×</span>
-            <label class="grid-field">
-              <span>세로 (행)</span>
-              <input type="number" id="rowsInput" min="2" max="20" value="4" />
-            </label>
-            <p class="grid-note">각 2~20 (최대 400조각)</p>
-          </div>
-        </section>
+            <section class="piece-section" aria-label="퍼즐 조각 수 선택">
+              <div class="section-row">
+                <span class="section-label">조각 수 프리셋</span>
+                <span class="total-badge" id="totalPiecesBadge">총 24조각</span>
+              </div>
+              <div class="preset-group" role="group" aria-label="기본 조각 수">
+                <button type="button" class="preset-btn" data-preset="12">12조각</button>
+                <button type="button" class="preset-btn active" data-preset="24">24조각</button>
+                <button type="button" class="preset-btn" data-preset="48">48조각</button>
+                <button type="button" class="preset-btn" data-preset="100">100조각</button>
+              </div>
 
-        <div class="modal-footer">
-          <button type="button" class="btn btn-primary btn-lg" id="startBtn" disabled>
-            퍼즐 시작
-          </button>
+              <div class="custom-grid-row">
+                <label class="grid-field">
+                  <span>가로 (열)</span>
+                  <input type="number" id="colsInput" min="2" max="20" value="6" />
+                </label>
+                <span class="grid-times" aria-hidden="true">×</span>
+                <label class="grid-field">
+                  <span>세로 (행)</span>
+                  <input type="number" id="rowsInput" min="2" max="20" value="4" />
+                </label>
+                <p class="grid-note">각 2~20 (최대 400조각)</p>
+              </div>
+            </section>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn-primary btn-lg" id="startBtn" disabled>
+                퍼즐 시작
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -192,6 +214,7 @@
           </div>
         </div>
         <div class="win-actions">
+          <button type="button" class="btn btn-primary" id="winNextBtn" hidden>다음 이미지</button>
           <button type="button" class="btn btn-primary" id="replaySameBtn">같은 그림으로 다시</button>
           <button type="button" class="btn" id="winNewBtn">조각 수 / 새 그림</button>
           <button type="button" class="btn" id="dismissWinBtn">완성 화면 보기</button>
@@ -199,6 +222,7 @@
       </div>
     </div>
 
-    <script src="./app.js"></script>
+    <script src="../shared/image-pack.js?v=3"></script>
+    <script src="./app.js?v=6"></script>
   </body>
 </html>

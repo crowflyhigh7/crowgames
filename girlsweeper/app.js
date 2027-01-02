@@ -1,5 +1,15 @@
 (function () {
   const SETTINGS_KEY = 'girlsweeper:settings';
+  const GAME_KEY = 'girlsweeper';
+  let savedLastImageId = null;
+
+  function rememberImageId(id) {
+    if (!window.CrowImagePack || state.usingSamples || !id || id === savedLastImageId) {
+      return;
+    }
+    savedLastImageId = id;
+    window.CrowImagePack.setLastImageId(GAME_KEY, id);
+  }
 
   const els = {
     stage: document.getElementById('stage'),
@@ -9,6 +19,8 @@
     imagePill: document.getElementById('image-pill'),
     queueBadge: document.getElementById('queue-badge'),
     mineCount: document.getElementById('mine-count'),
+    boardOption: document.getElementById('board-option'),
+    boardOptionChip: document.getElementById('board-option-chip'),
     progressPct: document.getElementById('progress-pct'),
     timer: document.getElementById('timer'),
     modeOpen: document.getElementById('mode-open'),
@@ -16,6 +28,8 @@
     btnRestart: document.getElementById('btn-restart'),
     btnQuickUpload: document.getElementById('btn-quick-upload'),
     btnGallery: document.getElementById('btn-gallery'),
+    btnPackEditor: document.getElementById('btn-pack-editor'),
+    btnDrawerPackEditor: document.getElementById('btn-drawer-pack-editor'),
     btnSettings: document.getElementById('btn-settings'),
     btnSound: document.getElementById('btn-sound'),
     statusBar: document.getElementById('status-bar'),
@@ -30,7 +44,6 @@
     settingsPanel: document.getElementById('settings-panel'),
     uploadZone: document.getElementById('upload-zone'),
     imageList: document.getElementById('image-list'),
-    btnRestoreSamples: document.getElementById('btn-restore-samples'),
     inputCols: document.getElementById('input-cols'),
     inputRows: document.getElementById('input-rows'),
     inputMines: document.getElementById('input-mines'),
@@ -88,6 +101,8 @@
   const initial = loadSettings();
   const state = {
     images: cloneSamples(),
+    usingSamples: true,
+    clearedIds: new Set(),
     currentImageIndex: 0,
     cols: initial.cols,
     rows: initial.rows,
@@ -430,7 +445,15 @@
       state.status = 'won';
       stopTimer();
       const img = getCurrentImage();
-      if (img) img.cleared = true;
+      if (img) {
+        img.cleared = true;
+        state.clearedIds.add(img.id);
+        if (!state.usingSamples && state.images.length > 0 && window.CrowImagePack) {
+          const nextImg = window.CrowImagePack.getNextImage(state.images, img.id);
+          rememberImageId(nextImg?.id);
+        }
+      }
+      state.cleanView = true;
       els.boardStage.classList.add('is-cleared');
       playTone('win');
       showStatusBar(true);
@@ -531,6 +554,13 @@
     const pct = Math.min(100, Math.round((openCount / safeTotal) * 100));
 
     els.mineCount.textContent = String(state.mines - flags);
+    if (els.boardOption) {
+      els.boardOption.textContent = `${state.cols}×${state.rows} · ${state.mines}지뢰`;
+    }
+    if (els.boardOptionChip) {
+      const minePct = ((state.mines / Math.max(1, state.cols * state.rows)) * 100).toFixed(1);
+      els.boardOptionChip.title = `보드 ${state.cols}×${state.rows} · 지뢰 ${state.mines}개 (${minePct}%) — 클릭하여 설정 변경`;
+    }
     els.progressPct.textContent = `${pct}%`;
     els.timer.textContent = formatTime(state.elapsed);
 
@@ -576,6 +606,7 @@
     if (index < 0 || index >= state.images.length) return;
     state.currentImageIndex = index;
     startNewGame();
+    rememberImageId(getCurrentImage()?.id);
   }
 
   function nextImage() {
@@ -583,15 +614,7 @@
       startNewGame();
       return;
     }
-    const total = state.images.length;
-    for (let offset = 1; offset <= total; offset += 1) {
-      const idx = (state.currentImageIndex + offset) % total;
-      if (!state.images[idx].cleared) {
-        selectImage(idx);
-        return;
-      }
-    }
-    selectImage((state.currentImageIndex + 1) % total);
+    selectImage((state.currentImageIndex + 1) % state.images.length);
   }
 
   function renderImageList() {
@@ -628,19 +651,6 @@
       meta.appendChild(nameEl);
       meta.appendChild(tags);
 
-      const removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.className = 'item-remove';
-      removeBtn.title = '목록에서 제거';
-      removeBtn.ariaLabel = `${img.name} 제거`;
-      removeBtn.textContent = '✕';
-      removeBtn.hidden = state.images.length <= 1;
-
-      removeBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        removeImage(idx);
-      });
-
       li.addEventListener('click', () => {
         selectImage(idx);
         closeDrawers();
@@ -648,69 +658,92 @@
 
       li.appendChild(thumb);
       li.appendChild(meta);
-      li.appendChild(removeBtn);
       els.imageList.appendChild(li);
     });
   }
 
-  function removeImage(index) {
-    if (state.images.length <= 1) return;
-    const [removed] = state.images.splice(index, 1);
-    if (removed && !removed.isSample && removed.url.startsWith('blob:')) {
-      URL.revokeObjectURL(removed.url);
-    }
-
-    if (index < state.currentImageIndex) {
-      state.currentImageIndex -= 1;
-      renderImageList();
-      updateHud();
-    } else if (index === state.currentImageIndex) {
-      state.currentImageIndex = Math.min(index, state.images.length - 1);
-      startNewGame();
-    } else {
-      renderImageList();
-      updateHud();
+  function selectImageById(id) {
+    const idx = state.images.findIndex((item) => item.id === id);
+    if (idx >= 0) {
+      selectImage(idx);
     }
   }
 
-  function loadImageFile(file) {
-    return new Promise((resolve) => {
-      if (!file || !file.type.startsWith('image/')) {
-        resolve(null);
-        return;
+  function applySharedPack(packImages, preferredId = null) {
+    const prevCurrent = getCurrentImage();
+    const prevId = prevCurrent ? prevCurrent.id : null;
+    const prevUrl = prevCurrent ? prevCurrent.url : null;
+
+    if (!Array.isArray(packImages) || packImages.length === 0) {
+      const wasUsingSamples = state.usingSamples;
+      state.images = cloneSamples();
+      state.usingSamples = true;
+      state.currentImageIndex = 0;
+      if (!wasUsingSamples) {
+        startNewGame();
+      } else {
+        renderImageList();
+        updateHud();
       }
-      const url = URL.createObjectURL(file);
-      const probe = new Image();
-      probe.onload = () => {
-        resolve({
-          id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          name: file.name.replace(/\.[^.]+$/, '') || 'Uploaded Image',
-          url,
-          width: probe.naturalWidth || 1,
-          height: probe.naturalHeight || 1,
-          isSample: false,
-          cleared: false,
-        });
-      };
-      probe.onerror = () => {
-        URL.revokeObjectURL(url);
-        resolve(null);
-      };
-      probe.src = url;
+      return;
+    }
+
+    const mapped = packImages.map((item) => ({
+      id: item.id,
+      name: item.name,
+      url: item.url,
+      width: item.width,
+      height: item.height,
+      isSample: false,
+      cleared: state.clearedIds.has(item.id),
+    }));
+
+    const wasUsingSamples = state.usingSamples;
+    state.images = mapped;
+    state.usingSamples = false;
+
+    const targetId = preferredId || (wasUsingSamples ? null : prevId);
+    const nextIdx = targetId ? mapped.findIndex((item) => item.id === targetId) : -1;
+
+    if (wasUsingSamples || preferredId) {
+      state.currentImageIndex = nextIdx >= 0 ? nextIdx : 0;
+      startNewGame();
+      return;
+    }
+
+    if (nextIdx >= 0) {
+      state.currentImageIndex = nextIdx;
+      if (mapped[nextIdx].url !== prevUrl) {
+        startNewGame();
+      } else {
+        renderImageList();
+        updateHud();
+      }
+    } else {
+      state.currentImageIndex = Math.min(state.currentImageIndex, mapped.length - 1);
+      startNewGame();
+    }
+  }
+
+  function openPackEditor(startWithFiles = null) {
+    if (!window.CrowImagePack) return;
+    const current = getCurrentImage();
+    window.CrowImagePack.openManager({
+      selectedId: current && !current.isSample ? current.id : null,
+      startWithFiles: startWithFiles ? Array.from(startWithFiles) : undefined,
+      onSelect: (img) => {
+        selectImageById(img.id);
+        closeDrawers();
+      },
     });
   }
 
   async function handleFiles(fileList) {
-    const files = Array.from(fileList || []);
+    const files = Array.from(fileList || []).filter(
+      (f) => f && f.type && f.type.startsWith('image/')
+    );
     if (files.length === 0) return;
-
-    const loaded = (await Promise.all(files.map(loadImageFile))).filter(Boolean);
-    if (loaded.length === 0) return;
-
-    const firstNewIdx = state.images.length;
-    state.images.push(...loaded);
-    state.currentImageIndex = firstNewIdx;
-    startNewGame();
+    openPackEditor(files);
   }
 
   function openDrawer(panel) {
@@ -787,36 +820,73 @@
     startNewGame();
   }
 
-  // Board pointer interactions (click, right-click, long-press touch)
+  // Board pointer interactions (click, right-click, press-and-hold flag)
+  const LONG_PRESS_MS = 320;
+  const LONG_PRESS_MOVE_TOLERANCE = 12;
   let longPressTimer = null;
   let longPressTriggered = false;
-
-  els.boardGrid.addEventListener('pointerdown', (e) => {
-    const cellEl = e.target.closest('.cell');
-    if (!cellEl) return;
-    if (e.pointerType === 'touch') {
-      longPressTriggered = false;
-      const idx = Number(cellEl.dataset.index);
-      longPressTimer = setTimeout(() => {
-        longPressTriggered = true;
-        toggleFlag(idx);
-      }, 360);
-    }
-  });
+  let longPressSuppressUntil = 0;
+  let pressOrigin = null;
+  let holdingCellEl = null;
 
   function clearLongPress() {
     if (longPressTimer !== null) {
       clearTimeout(longPressTimer);
       longPressTimer = null;
     }
+    if (holdingCellEl) {
+      holdingCellEl.classList.remove('is-holding');
+      holdingCellEl = null;
+    }
+    pressOrigin = null;
   }
+
+  els.boardGrid.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const cellEl = e.target.closest('.cell');
+    if (!cellEl) return;
+
+    const idx = Number(cellEl.dataset.index);
+    const cell = state.board[idx];
+    if (!cell || cell.open || state.status === 'won' || state.status === 'lost') {
+      return;
+    }
+
+    clearLongPress();
+    longPressTriggered = false;
+    pressOrigin = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+    holdingCellEl = cellEl;
+    cellEl.classList.add('is-holding');
+
+    longPressTimer = setTimeout(() => {
+      longPressTimer = null;
+      longPressTriggered = true;
+      longPressSuppressUntil = Date.now() + 600;
+      if (holdingCellEl) {
+        holdingCellEl.classList.remove('is-holding');
+        holdingCellEl = null;
+      }
+      pressOrigin = null;
+      toggleFlag(idx);
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(18);
+      }
+    }, LONG_PRESS_MS);
+  });
+
+  els.boardGrid.addEventListener('pointermove', (e) => {
+    if (!pressOrigin || e.pointerId !== pressOrigin.pointerId) return;
+    if (Math.hypot(e.clientX - pressOrigin.x, e.clientY - pressOrigin.y) > LONG_PRESS_MOVE_TOLERANCE) {
+      clearLongPress();
+    }
+  });
 
   els.boardGrid.addEventListener('pointerup', clearLongPress);
   els.boardGrid.addEventListener('pointercancel', clearLongPress);
-  els.boardGrid.addEventListener('pointermove', clearLongPress);
+  els.boardGrid.addEventListener('pointerleave', clearLongPress);
 
   els.boardGrid.addEventListener('click', (e) => {
-    if (longPressTriggered) {
+    if (longPressTriggered || Date.now() < longPressSuppressUntil) {
       longPressTriggered = false;
       return;
     }
@@ -827,12 +897,19 @@
     if (state.flagMode && cell && !cell.open) {
       toggleFlag(idx);
     } else {
+      const prevStatus = state.status;
       openCell(idx);
+      if (prevStatus !== 'won' && state.status === 'won') {
+        e.stopPropagation();
+      }
     }
   });
 
   els.boardGrid.addEventListener('contextmenu', (e) => {
     e.preventDefault();
+    if (longPressTriggered || Date.now() < longPressSuppressUntil) {
+      return;
+    }
     const cellEl = e.target.closest('.cell');
     if (!cellEl) return;
     toggleFlag(Number(cellEl.dataset.index));
@@ -858,7 +935,19 @@
 
   els.btnQuickUpload.addEventListener('click', () => els.fileInput.click());
   els.btnGallery.addEventListener('click', () => openDrawer(els.galleryPanel));
+  if (els.btnPackEditor) {
+    els.btnPackEditor.addEventListener('click', () => openPackEditor());
+  }
+  if (els.btnDrawerPackEditor) {
+    els.btnDrawerPackEditor.addEventListener('click', () => {
+      closeDrawers();
+      openPackEditor();
+    });
+  }
   els.btnSettings.addEventListener('click', () => openDrawer(els.settingsPanel));
+  if (els.boardOptionChip) {
+    els.boardOptionChip.addEventListener('click', () => openDrawer(els.settingsPanel));
+  }
   els.drawerBackdrop.addEventListener('click', closeDrawers);
   document.querySelectorAll('[data-close-drawer]').forEach((btn) => {
     btn.addEventListener('click', closeDrawers);
@@ -881,16 +970,6 @@
   els.fileInput.addEventListener('change', async (e) => {
     await handleFiles(e.target.files);
     e.target.value = '';
-  });
-
-  els.btnRestoreSamples.addEventListener('click', () => {
-    const existingIds = new Set(state.images.map((i) => i.id));
-    const missing = cloneSamples().filter((s) => !existingIds.has(s.id));
-    if (missing.length > 0) {
-      state.images.unshift(...missing);
-      state.currentImageIndex = 0;
-      startNewGame();
-    }
   });
 
   document.querySelectorAll('.preset-btn').forEach((btn) => {
@@ -973,4 +1052,25 @@
   window.addEventListener('resize', fitBoard);
 
   startNewGame();
+
+  if (window.CrowImagePack) {
+    let initializedPack = false;
+    window.CrowImagePack.subscribe((images) => {
+      if (!initializedPack) return;
+      applySharedPack(images);
+    });
+    Promise.all([
+      window.CrowImagePack.list(),
+      window.CrowImagePack.getLastImageId(GAME_KEY),
+    ])
+      .then(([images, lastImageId]) => {
+        initializedPack = true;
+        savedLastImageId = lastImageId || null;
+        applySharedPack(images, lastImageId);
+      })
+      .catch(() => {
+        initializedPack = true;
+        // Keep built-in samples if server is unavailable.
+      });
+  }
 })();

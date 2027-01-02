@@ -17,3 +17,21 @@
 
 /girlsweeper/*
   Cache-Control: no-cache, max-age=0, must-revalidate
+
+/jigsaw
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/jigsaw/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/girlbrix
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/girlbrix/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/shared/image-pack.js
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/shared/image-pack.css
+  Cache-Control: no-cache, max-age=0, must-revalidate

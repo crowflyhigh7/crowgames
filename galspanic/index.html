@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Gals Panic | CrowGames</title>
+    <meta
+      name="description"
+      content="공용 이미지 묶음을 배경으로 즐기는 90년대 네온 아케이드 스타일 갈스패닉 영역 점령 게임"
+    />
+    <link rel="stylesheet" href="../shared/game-nav.css" />
+    <link rel="stylesheet" href="../shared/image-pack.css?v=2" />
+    <link rel="stylesheet" href="./style.css?v=1" />
+    <script defer src="../shared/image-pack.js?v=3"></script>
+    <script defer src="./app.js?v=1"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-left">
+        <a
+          class="crowgames-home"
+          href="../"
+          aria-label="CrowGames 홈으로"
+          title="CrowGames 홈으로"
+          >홈</a
+        >
+        <div class="brand-title">
+          <h1>GALS PANIC</h1>
+          <span id="image-pill" class="image-pill">1 / 3 · SAMPLE 01</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-gallery" class="btn" type="button">
+          이미지 <span id="queue-badge" class="badge">3</span>
+        </button>
+        <button id="btn-pack-editor" class="btn" type="button">
+          묶음 편집
+        </button>
+        <button id="btn-settings" class="btn" type="button">
+          설정
+        </button>
+        <button id="btn-sound" class="btn" type="button" aria-pressed="true">
+          SFX ON
+        </button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="게임 상태 및 조작">
+      <div class="hud-stats">
+        <button
+          id="mode-chip"
+          class="stat-chip stat-chip-btn"
+          type="button"
+          title="조작 방식 및 난이도 설정"
+        >
+          <span class="stat-label">모드</span>
+          <strong id="mode-display">원작 · 표준</strong>
+        </button>
+        <div class="stat-chip" title="점령 진행률 / 목표">
+          <span class="stat-label">AREA</span>
+          <strong id="area-pct">0.0% / 80%</strong>
+        </div>
+        <div class="stat-chip" title="남은 제한 시간">
+          <span class="stat-label">TIME</span>
+          <strong id="timer-display">03:00</strong>
+        </div>
+        <div class="stat-chip" title="남은 라이프">
+          <span class="stat-label">LIFE</span>
+          <strong id="lives-display">♥♥♥</strong>
+        </div>
+        <div class="stat-chip" title="현재 점수">
+          <span class="stat-label">SCORE</span>
+          <strong id="score-display">0</strong>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-pause" class="btn" type="button">일시정지</button>
+        <button id="btn-restart" class="btn" type="button">다시 시작</button>
+      </div>
+    </section>
+
+    <div class="progress-strip" aria-label="영역 점령률 및 활성 버프">
+      <span id="boss-badge" class="boss-badge">BOSS: NEON PHANTOM</span>
+      <div
+        id="progress-track"
+        class="progress-track"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <div id="progress-fill" class="progress-fill"></div>
+        <span id="progress-target-marker" class="progress-target-marker" style="left: 80%"></span>
+      </div>
+      <div id="buff-badges" class="buff-badges" aria-live="polite"></div>
+      <span id="progress-strip-pct" class="progress-strip-pct">0%</span>
+    </div>
+
+    <main class="stage" id="stage">
+      <div id="canvas-frame" class="canvas-frame">
+        <canvas id="game-canvas" aria-label="Gals Panic 게임 화면"></canvas>
+        <div id="start-hint" class="start-hint">
+          <span id="start-hint-title">SPACE / SHIFT 누른 채 방향키로 선 긋기</span>
+          <small id="start-hint-sub">버튼을 떼면 안전 경계로 자동 되감기 · 클릭으로도 시작</small>
+        </div>
+        <div id="banner-toast" class="banner-toast" hidden></div>
+        <div id="pause-overlay" class="pause-overlay" hidden>
+          <strong>PAUSED</strong>
+          <span>P / ESC 또는 클릭하여 계속</span>
+        </div>
+      </div>
+
+      <div id="touch-controls" class="touch-controls" aria-label="터치 조작 패드">
+        <div class="dpad" role="group" aria-label="방향 이동">
+          <button class="dpad-btn dpad-up" type="button" data-dir="up" aria-label="위">▲</button>
+          <button class="dpad-btn dpad-left" type="button" data-dir="left" aria-label="왼쪽">◀</button>
+          <button class="dpad-btn dpad-down" type="button" data-dir="down" aria-label="아래">▼</button>
+          <button class="dpad-btn dpad-right" type="button" data-dir="right" aria-label="오른쪽">▶</button>
+        </div>
+        <button id="btn-touch-cut" class="cut-btn" type="button" aria-pressed="false">
+          CUT
+          <small>홀드</small>
+        </button>
+      </div>
+
+      <div id="status-bar" class="status-bar" hidden>
+        <div class="status-copy">
+          <strong id="status-title">STAGE CLEAR!</strong>
+          <span id="status-sub">SCORE 0</span>
+        </div>
+        <div class="status-actions">
+          <button id="btn-next-image" class="btn btn-primary" type="button">
+            다음 이미지
+          </button>
+          <button id="btn-clean-view" class="btn" type="button">
+            원본만 보기
+          </button>
+          <button id="btn-status-retry" class="btn" type="button">
+            다시 플레이
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+    <aside
+      id="gallery-panel"
+      class="drawer"
+      aria-labelledby="gallery-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <h2 id="gallery-title">배경 이미지 대기열</h2>
+          <p class="drawer-sub">클리어한 뒤 다음 이미지로 바로 이어갈 수 있습니다.</p>
+        </div>
+        <button class="icon-close" type="button" data-close-drawer aria-label="닫기">
+          ✕
+        </button>
+      </div>
+
+      <ul id="image-list" class="image-list"></ul>
+
+      <div class="drawer-footer">
+        <button id="btn-drawer-pack-editor" class="btn btn-primary" type="button">
+          이미지 묶음 편집
+        </button>
+        <button class="btn" type="button" data-close-drawer>닫기</button>
+      </div>
+    </aside>
+
+    <aside
+      id="settings-panel"
+      class="drawer"
+      aria-labelledby="settings-title"
+      hidden
+    >
+      <div class="drawer-header">
+        <div>
+          <h2 id="settings-title">아케이드 설정</h2>
+          <p class="drawer-sub">조작 방식, 난이도, 클리어 목표 비율을 선택하세요.</p>
+        </div>
+        <button class="icon-close" type="button" data-close-drawer aria-label="닫기">
+          ✕
+        </button>
+      </div>
+
+      <div class="settings-body">
+        <div class="setting-group">
+          <span class="field-label">조작 방식</span>
+          <div class="option-grid option-grid-2" role="group" aria-label="조작 방식">
+            <button
+              class="option-btn control-btn is-active"
+              type="button"
+              data-control="arcade"
+              aria-pressed="true"
+            >
+              원작 (홀드+되감기)
+            </button>
+            <button
+              class="option-btn control-btn"
+              type="button"
+              data-control="simple"
+              aria-pressed="false"
+            >
+              심플 (바로 긋기)
+            </button>
+          </div>
+          <p class="setting-hint">
+            원작 모드: Space/Shift/Z를 누른 채 영역에 진입해 선을 긋고, 놓으면 경계로 되감깁니다.
+          </p>
+        </div>
+
+        <div class="setting-group">
+          <span class="field-label">난이도</span>
+          <div class="option-grid option-grid-3" role="group" aria-label="난이도">
+            <button class="option-btn diff-btn" type="button" data-diff="easy" aria-pressed="false">
+              쉬움
+            </button>
+            <button
+              class="option-btn diff-btn is-active"
+              type="button"
+              data-diff="normal"
+              aria-pressed="true"
+            >
+              표준
+            </button>
+            <button class="option-btn diff-btn" type="button" data-diff="hard" aria-pressed="false">
+              어려움
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="field-label">클리어 목표 비율</span>
+          <div class="option-grid option-grid-4" role="group" aria-label="클리어 목표 비율">
+            <button class="option-btn target-btn" type="button" data-target="75" aria-pressed="false">
+              75%
+            </button>
+            <button
+              class="option-btn target-btn is-active"
+              type="button"
+              data-target="80"
+              aria-pressed="true"
+            >
+              80%
+            </button>
+            <button class="option-btn target-btn" type="button" data-target="85" aria-pressed="false">
+              85%
+            </button>
+            <button class="option-btn target-btn" type="button" data-target="90" aria-pressed="false">
+              90%
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button class="btn" type="button" data-close-drawer>취소</button>
+        <button id="btn-apply-settings" class="btn btn-primary" type="button">
+          적용하고 새 게임
+        </button>
+      </div>
+    </aside>
+  </body>
+</html>
