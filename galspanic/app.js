@@ -909,7 +909,7 @@
     // Player starts at bottom-center border
     state.player.x = Math.floor(state.gridW / 2);
     state.player.y = state.gridH - 1;
-    state.player.dir = null;
+    state.player.dir = 'up';
     state.player.mode = 'border';
     state.player.moveAccum = 0;
     state.player.trail = [];
@@ -1039,6 +1039,12 @@
         }
         if (p.trail.length > 0) {
           const tip = p.trail[p.trail.length - 1];
+          const rdx = tip.x - p.x;
+          const rdy = tip.y - p.y;
+          if (rdx > 0) p.dir = 'right';
+          else if (rdx < 0) p.dir = 'left';
+          else if (rdy > 0) p.dir = 'down';
+          else if (rdy < 0) p.dir = 'up';
           p.x = tip.x;
           p.y = tip.y;
         } else {
@@ -1089,6 +1095,7 @@
         if (isActiveBorder(nx, ny)) {
           p.x = nx;
           p.y = ny;
+          p.dir = dirName;
           movedThisFrame = true;
         } else if (targetCell === CELL_UNCLAIMED) {
           const canEnter =
@@ -1099,6 +1106,7 @@
             terr[ny * gw + nx] = CELL_TRAIL;
             p.x = nx;
             p.y = ny;
+            p.dir = dirName;
             p.idleCutTime = 0;
             p.fuseActive = false;
             p.fuseIndex = 0;
@@ -1118,6 +1126,7 @@
           // Reached safe territory -> complete capture!
           p.x = nx;
           p.y = ny;
+          p.dir = dirName;
           completeCapture();
           return;
         }
@@ -1126,6 +1135,7 @@
         terr[ny * gw + nx] = CELL_TRAIL;
         p.x = nx;
         p.y = ny;
+        p.dir = dirName;
         p.idleCutTime = 0;
         movedThisFrame = true;
       }
@@ -1466,6 +1476,445 @@
     updateHud();
   }
 
+  // --- Arcade Sprite Helpers ---
+  function getDirAngle(dirName) {
+    switch (dirName) {
+      case 'right':
+        return 0;
+      case 'down':
+        return Math.PI * 0.5;
+      case 'left':
+        return Math.PI;
+      case 'up':
+      default:
+        return -Math.PI * 0.5;
+    }
+  }
+
+  function drawPlayerShip(px, py, size, dirName, mode, now) {
+    const isBorder = mode === 'border';
+    const isRetract = mode === 'retracting';
+    const hullColor = isBorder ? '#e0f2fe' : isRetract ? '#fef08a' : '#fce7f3';
+    const trimColor = isBorder ? '#22d3ee' : isRetract ? '#facc15' : '#ec4899';
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(getDirAngle(dirName));
+    ctx.shadowColor = trimColor;
+    ctx.shadowBlur = 12;
+
+    // Thruster flame when cutting or retracting
+    if (!isBorder) {
+      const flicker = 0.75 + Math.sin(now * 0.045) * 0.35;
+      ctx.fillStyle = isRetract ? '#facc15' : '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.65, -size * 0.32);
+      ctx.lineTo(-size * (1.25 + 0.35 * flicker), 0);
+      ctx.lineTo(-size * 0.65, size * 0.32);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Main delta fighter body
+    ctx.fillStyle = hullColor;
+    ctx.strokeStyle = trimColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(size * 1.15, 0);
+    ctx.lineTo(-size * 0.55, -size * 0.85);
+    ctx.lineTo(-size * 0.32, -size * 0.3);
+    ctx.lineTo(-size * 0.75, 0);
+    ctx.lineTo(-size * 0.32, size * 0.3);
+    ctx.lineTo(-size * 0.55, size * 0.85);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cockpit core
+    ctx.fillStyle = trimColor;
+    ctx.beginPath();
+    ctx.arc(size * 0.15, 0, size * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBossSprite(bx, by, br, boss, isFrozen, isStunned, now) {
+    const id = boss.archetype.id;
+    const primary = isFrozen ? '#38bdf8' : isStunned ? '#94a3b8' : boss.archetype.color;
+    const glow = isFrozen ? '#22d3ee' : boss.archetype.color;
+
+    ctx.save();
+    ctx.translate(bx, by);
+
+    // Charge telegraph ring
+    if (boss.chargeTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.rotate(now * 0.008);
+      ctx.beginPath();
+      ctx.arc(0, 0, br + 7 + Math.sin(now * 0.03) * 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 16;
+
+    if (id === 'phantom') {
+      const bob = Math.sin(now * 0.006) * (br * 0.08);
+      ctx.translate(0, bob);
+      // Ghostly dome + animated tentacles
+      ctx.fillStyle = primary;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -br * 0.15, br * 0.88, Math.PI, 0, false);
+      ctx.lineTo(br * 0.88, br * 0.72);
+      const wave = Math.sin(now * 0.012) * (br * 0.16);
+      ctx.quadraticCurveTo(br * 0.55, br * 0.4 + wave, br * 0.28, br * 0.78);
+      ctx.quadraticCurveTo(0, br * 1.05 - wave, -br * 0.28, br * 0.78);
+      ctx.quadraticCurveTo(-br * 0.55, br * 0.4 + wave, -br * 0.88, br * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing eyes & mouth
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(-br * 0.3, -br * 0.18, br * 0.17, br * 0.23, 0, 0, Math.PI * 2);
+      ctx.ellipse(br * 0.3, -br * 0.18, br * 0.17, br * 0.23, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(-br * 0.28, -br * 0.18, br * 0.08, 0, Math.PI * 2);
+      ctx.arc(br * 0.28, -br * 0.18, br * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (id === 'spider') {
+      // 8 jointed mechanical legs
+      ctx.strokeStyle = '#fbcfe8';
+      ctx.lineWidth = Math.max(1.8, br * 0.14);
+      ctx.lineCap = 'round';
+      for (let side = -1; side <= 1; side += 2) {
+        for (let i = 0; i < 4; i++) {
+          const baseAng = (i - 1.5) * 0.38;
+          const wig = Math.sin(now * 0.015 + i * 1.4 + side) * 0.18;
+          const kx = side * Math.cos(baseAng + wig) * br * 1.05;
+          const ky = Math.sin(baseAng + wig) * br * 0.85 - br * 0.1;
+          const tx = side * Math.cos(baseAng + wig * 1.3) * br * 1.42;
+          const ty = Math.sin(baseAng + wig * 1.3) * br * 1.25 + br * 0.25;
+          ctx.beginPath();
+          ctx.moveTo(side * br * 0.35, (i - 1.5) * br * 0.22);
+          ctx.lineTo(kx, ky);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+        }
+      }
+      // Armored abdomen
+      ctx.fillStyle = primary;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, br * 0.72, br * 0.86, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Visor & fangs
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-br * 0.42, -br * 0.35, br * 0.84, br * 0.24);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(-br * 0.22, -br * 0.23, br * 0.09, 0, Math.PI * 2);
+      ctx.arc(br * 0.22, -br * 0.23, br * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (id === 'nova') {
+      // Outer rotating diamond ring
+      ctx.save();
+      ctx.rotate(-now * 0.003);
+      ctx.strokeStyle = '#e9d5ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        const px = Math.cos(a) * br * 1.15;
+        const py = Math.sin(a) * br * 1.15;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
+      // Inner 8-point crystalline star
+      ctx.save();
+      ctx.rotate(now * 0.005);
+      ctx.fillStyle = primary;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        const rad = i % 2 === 0 ? br * 0.98 : br * 0.48;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Core eye
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, 0, br * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // HYPER VIPER: directional serpent head + undulating tail
+      const ang = Math.atan2(boss.vy, boss.vx);
+      ctx.rotate(ang);
+      for (let seg = 3; seg >= 1; seg--) {
+        const sway = Math.sin(now * 0.014 - seg * 1.1) * (br * 0.35);
+        ctx.fillStyle = seg % 2 === 0 ? primary : '#fb923c';
+        ctx.beginPath();
+        ctx.arc(-seg * br * 0.55, sway, br * (0.68 - seg * 0.12), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = primary;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(br * 1.05, 0);
+      ctx.lineTo(-br * 0.35, -br * 0.78);
+      ctx.lineTo(-br * 0.65, 0);
+      ctx.lineTo(-br * 0.35, br * 0.78);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Eyes
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(br * 0.2, -br * 0.25, br * 0.13, 0, Math.PI * 2);
+      ctx.arc(br * 0.2, br * 0.25, br * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Frozen crystal overlay
+    if (isFrozen) {
+      ctx.strokeStyle = '#a5f3fc';
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const hx = Math.cos(a) * br * 1.25;
+        const hy = Math.sin(a) * br * 1.25;
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Stunned orbiting stars
+    if (isStunned && !isFrozen) {
+      ctx.fillStyle = '#fde047';
+      for (let i = 0; i < 3; i++) {
+        const a = now * 0.01 + (i * Math.PI * 2) / 3;
+        const sx2 = Math.cos(a) * br * 1.15;
+        const sy2 = Math.sin(a) * br * 0.45 - br * 0.9;
+        ctx.beginPath();
+        ctx.arc(sx2, sy2, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawMinionSprite(mx, my, r, isFrozen, now) {
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(isFrozen ? 0 : now * 0.012);
+    ctx.fillStyle = isFrozen ? '#67e8f9' : '#38bdf8';
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 1.4;
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 9;
+
+    // 4-blade cyber shuriken drone
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const rad = i % 2 === 0 ? r * 1.35 : r * 0.48;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCrawlerSprite(cx, cy, r, isFrozen, now) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(isFrozen ? 0 : now * 0.018);
+    ctx.fillStyle = isFrozen ? '#67e8f9' : '#facc15';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = '#facc15';
+    ctx.shadowBlur = 12;
+
+    // Crackling 6-point electric Sparx star
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      const jitter = isFrozen ? 1 : 0.9 + Math.sin(now * 0.04 + i * 2) * 0.22;
+      const rad = (i % 2 === 0 ? r * 1.35 : r * 0.52) * jitter;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFuseSpark(fx, fy, r, now) {
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(now * 0.025);
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 1.6;
+    ctx.shadowColor = '#f97316';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5;
+      const rad = i % 2 === 0 ? r * 1.55 : r * 0.55;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawItemSprite(ix, iy, r, item, now) {
+    const bob = Math.sin(now * 0.006 + ix) * 2.5;
+    ctx.save();
+    ctx.translate(ix, iy + bob);
+
+    // Glowing diamond-rounded badge frame
+    ctx.fillStyle = 'rgba(10, 15, 32, 0.92)';
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = item.color;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.roundRect(-r, -r, r * 2, r * 2, r * 0.45);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = item.color;
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = 1.8;
+
+    if (item.type === 'SPD') {
+      // Lightning bolt
+      ctx.beginPath();
+      ctx.moveTo(r * 0.15, -r * 0.65);
+      ctx.lineTo(-r * 0.38, r * 0.05);
+      ctx.lineTo(r * 0.02, r * 0.05);
+      ctx.lineTo(-r * 0.18, r * 0.68);
+      ctx.lineTo(r * 0.4, -r * 0.08);
+      ctx.lineTo(-r * 0.02, -r * 0.08);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'ICE') {
+      // 6-spoke snowflake
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(-Math.cos(a) * r * 0.6, -Math.sin(a) * r * 0.6);
+        ctx.lineTo(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6);
+        ctx.stroke();
+      }
+    } else if (item.type === 'BMB') {
+      // Classic arcade bomb
+      ctx.beginPath();
+      ctx.arc(-r * 0.06, r * 0.14, r * 0.44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(r * 0.15, -r * 0.25);
+      ctx.quadraticCurveTo(r * 0.38, -r * 0.55, r * 0.52, -r * 0.48);
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(r * 0.54, -r * 0.48, r * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (item.type === 'TIME') {
+      // Hourglass
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.42, -r * 0.52);
+      ctx.lineTo(r * 0.42, -r * 0.52);
+      ctx.lineTo(-r * 0.42, r * 0.52);
+      ctx.lineTo(r * 0.42, r * 0.52);
+      ctx.closePath();
+      ctx.stroke();
+    } else {
+      // 1UP Heart
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.54);
+      ctx.bezierCurveTo(-r * 0.72, r * 0.08, -r * 0.66, -r * 0.55, 0, -r * 0.18);
+      ctx.bezierCurveTo(r * 0.66, -r * 0.55, r * 0.72, r * 0.08, 0, r * 0.54);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawBulletSprite(x, y, r, blt) {
+    const ang = Math.atan2(blt.vy, blt.vx);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = blt.color;
+    ctx.shadowColor = blt.color;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(r * 1.45, 0);
+    ctx.lineTo(0, -r * 0.7);
+    ctx.lineTo(-r * 1.1, 0);
+    ctx.lineTo(0, r * 0.7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(r * 0.15, 0, r * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // --- Rendering ---
   function render() {
     const w = state.canvasW;
@@ -1517,12 +1966,7 @@
       // Fuse spark
       if (state.player.fuseActive && state.player.fuseIndex < trail.length) {
         const fp = trail[state.player.fuseIndex];
-        ctx.fillStyle = '#fde047';
-        ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 14;
-        ctx.beginPath();
-        ctx.arc((fp.x + 0.5) * sx, (fp.y + 0.5) * sy, Math.max(4, sx * 1.4), 0, Math.PI * 2);
-        ctx.fill();
+        drawFuseSpark((fp.x + 0.5) * sx, (fp.y + 0.5) * sy, Math.max(4.5, sx * 1.5), performance.now());
       }
       ctx.restore();
     }
@@ -1531,24 +1975,7 @@
     const now = performance.now();
     for (const it of state.items) {
       if (it.ttl < 4 && Math.floor(now / 160) % 2 === 0) continue;
-      const ix = (it.x + 0.5) * sx;
-      const iy = (it.y + 0.5) * sy;
-      ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.strokeStyle = it.color;
-      ctx.lineWidth = 2;
-      ctx.shadowColor = it.color;
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.arc(ix, iy, Math.max(9, sx * 2.2), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = it.color;
-      ctx.font = `800 ${Math.max(8, Math.round(sx * 1.7))}px monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(it.badge, ix, iy + 0.5);
-      ctx.restore();
+      drawItemSprite((it.x + 0.5) * sx, (it.y + 0.5) * sy, Math.max(10, sx * 2.4), it, now);
     }
 
     if (state.status !== 'won') {
@@ -1556,66 +1983,24 @@
       const b = state.boss;
       const bx = (b.x + 0.5) * sx;
       const by = (b.y + 0.5) * sy;
-      const br = Math.max(10, b.archetype.radius * Math.min(sx, sy));
+      const br = Math.max(11, b.archetype.radius * Math.min(sx, sy));
       const isFrozen = now < state.freezeUntil;
       const isStunned = now < state.bossStunUntil;
-
-      ctx.save();
-      if (b.chargeTimer > 0) {
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(bx, by, br + 6 + Math.sin(now * 0.03) * 3, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.fillStyle = isFrozen ? '#38bdf8' : isStunned ? '#94a3b8' : b.archetype.color;
-      ctx.shadowColor = isFrozen ? '#22d3ee' : b.archetype.color;
-      ctx.shadowBlur = 16;
-      ctx.beginPath();
-      ctx.arc(bx, by, br, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
+      drawBossSprite(bx, by, br, b, isFrozen, isStunned, now);
 
       // 6. Minions
       for (const m of state.minions) {
-        ctx.save();
-        ctx.fillStyle = isFrozen ? '#67e8f9' : '#38bdf8';
-        ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.arc((m.x + 0.5) * sx, (m.y + 0.5) * sy, Math.max(4.5, sx * 1.3), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        drawMinionSprite((m.x + 0.5) * sx, (m.y + 0.5) * sy, Math.max(5.5, sx * 1.45), isFrozen, now);
       }
 
       // 7. Border Crawlers
       for (const c of state.crawlers) {
-        const cx = (c.x + 0.5) * sx;
-        const cy = (c.y + 0.5) * sy;
-        const r = Math.max(5, sx * 1.5);
-        ctx.save();
-        ctx.fillStyle = isFrozen ? '#67e8f9' : '#facc15';
-        ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 10;
-        ctx.translate(cx, cy);
-        ctx.rotate(now * 0.008);
-        ctx.fillRect(-r, -r, r * 2, r * 2);
-        ctx.restore();
+        drawCrawlerSprite((c.x + 0.5) * sx, (c.y + 0.5) * sy, Math.max(5.5, sx * 1.55), isFrozen, now);
       }
 
       // 8. Bullets
       for (const blt of state.bullets) {
-        ctx.save();
-        ctx.fillStyle = blt.color;
-        ctx.shadowColor = blt.color;
-        ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.arc((blt.x + 0.5) * sx, (blt.y + 0.5) * sy, Math.max(3.5, sx * 0.95), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        drawBulletSprite((blt.x + 0.5) * sx, (blt.y + 0.5) * sy, Math.max(4, sx * 1.05), blt);
       }
     }
 
@@ -1634,19 +2019,14 @@
     const p = state.player;
     const invBlink = now < state.invincibleUntil && Math.floor(now / 90) % 2 === 0;
     if (!invBlink && state.status !== 'won') {
-      const px = (p.x + 0.5) * sx;
-      const py = (p.y + 0.5) * sy;
-      ctx.save();
-      ctx.fillStyle = p.mode === 'border' ? '#22d3ee' : '#ffffff';
-      ctx.strokeStyle = p.mode === 'border' ? '#ffffff' : '#ec4899';
-      ctx.lineWidth = 2.5;
-      ctx.shadowColor = p.mode === 'border' ? '#22d3ee' : '#ec4899';
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-      ctx.arc(px, py, Math.max(6, sx * 1.6), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      drawPlayerShip(
+        (p.x + 0.5) * sx,
+        (p.y + 0.5) * sy,
+        Math.max(7.5, Math.min(sx, sy) * 1.9),
+        p.dir,
+        p.mode,
+        now
+      );
     }
 
     // 11. Hit flash
