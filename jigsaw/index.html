@@ -117,10 +117,22 @@
           <div class="preview-wrap" id="previewWrap" hidden>
             <div class="preview-stage">
               <img id="setupPreviewImg" alt="선택한 퍼즐 이미지 미리보기" />
-              <canvas id="gridPreviewCanvas" aria-hidden="true"></canvas>
+              <canvas id="cropOverlayCanvas" aria-label="이미지 자르기 영역 조절"></canvas>
+            </div>
+            <div class="crop-toolbar" aria-label="이미지 자르기 비율">
+              <div class="crop-ratios" role="group" aria-label="자르기 비율 선택">
+                <button type="button" class="crop-ratio-btn active" data-ratio="free">자유</button>
+                <button type="button" class="crop-ratio-btn" data-ratio="1">1:1</button>
+                <button type="button" class="crop-ratio-btn" data-ratio="1.3333">4:3</button>
+                <button type="button" class="crop-ratio-btn" data-ratio="1.7778">16:9</button>
+              </div>
+              <button type="button" class="btn btn-sm" id="resetCropBtn">전체 복원</button>
             </div>
             <div class="preview-meta">
-              <span id="imageInfoText"></span>
+              <div class="meta-texts">
+                <span id="imageInfoText"></span>
+                <span id="cropInfoText" class="crop-info"></span>
+              </div>
               <button type="button" class="btn btn-sm" id="changeImageBtn">다른 그림 선택</button>
             </div>
           </div>
