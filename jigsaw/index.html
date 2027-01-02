@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Jigsaw Puzzle — CrowGames</title>
+    <link rel="stylesheet" href="../shared/game-nav.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-left">
+        <a
+          class="crowgames-home"
+          href="../"
+          aria-label="CrowGames 홈으로"
+          title="CrowGames 홈으로"
+          >홈</a
+        >
+        <div class="brand-title">
+          <span class="brand-badge" aria-hidden="true">🧩</span>
+          <h1>Jigsaw</h1>
+        </div>
+      </div>
+
+      <div class="topbar-stats" aria-live="polite">
+        <span class="stat-pill" title="완성 진행도">
+          <span class="stat-label">진행</span>
+          <strong id="progressText">0 / 0</strong>
+        </span>
+        <span class="stat-pill" title="경과 시간">
+          <span class="stat-label">시간</span>
+          <strong id="timerText">00:00</strong>
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary" id="openSetupBtn">새 퍼즐</button>
+        <button
+          type="button"
+          class="btn"
+          id="previewToggleBtn"
+          aria-pressed="false"
+          title="원본 그림 미리보기"
+        >
+          원본
+        </button>
+        <button type="button" class="btn" id="scatterBtn" title="흩어진 조각 다시 정리">
+          정리
+        </button>
+        <button type="button" class="btn" id="resetViewBtn" title="전체 화면에 맞추기">
+          화면 맞춤
+        </button>
+        <button
+          type="button"
+          class="btn"
+          id="soundBtn"
+          aria-pressed="true"
+          title="효과음 켜기/끄기"
+        >
+          소리 켜짐
+        </button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="puzzleCanvas" aria-label="직소 퍼즐 작업 보드"></canvas>
+
+      <aside class="ref-preview-card" id="refPreviewCard" hidden>
+        <div class="ref-preview-head">
+          <span>원본 그림</span>
+          <button
+            type="button"
+            class="icon-close"
+            id="closeRefBtn"
+            aria-label="원본 미리보기 닫기"
+          >
+            ✕
+          </button>
+        </div>
+        <img id="refPreviewImg" alt="업로드된 원본 퍼즐 그림" />
+      </aside>
+
+      <div class="zoom-pill" aria-label="화면 확대/축소">
+        <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="축소">−</button>
+        <span id="zoomLabel">100%</span>
+        <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="확대">+</button>
+      </div>
+    </main>
+
+    <!-- Setup Modal -->
+    <div class="modal-backdrop" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+      <div class="modal-card setup-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="setupTitle">새 직소 퍼즐 만들기</h2>
+            <p class="modal-sub">그림을 올리고 조각 수를 고른 뒤 퍼즐을 시작하세요.</p>
+          </div>
+          <button
+            type="button"
+            class="icon-close"
+            id="cancelSetupBtn"
+            aria-label="설정 창 닫기"
+            hidden
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="그림 파일 선택 또는 끌어다 놓기">
+          <input type="file" id="fileInput" accept="image/*" hidden />
+          <div class="dropzone-empty" id="dropzoneEmpty">
+            <div class="drop-icon" aria-hidden="true">🖼️</div>
+            <p class="drop-main">클릭하거나 그림을 끌어다 놓으세요</p>
+            <p class="drop-hint">JPG, PNG, WebP 지원 · 클립보드 붙여넣기(Ctrl+V) 가능</p>
+          </div>
+          <div class="preview-wrap" id="previewWrap" hidden>
+            <div class="preview-stage">
+              <img id="setupPreviewImg" alt="선택한 퍼즐 이미지 미리보기" />
+              <canvas id="gridPreviewCanvas" aria-hidden="true"></canvas>
+            </div>
+            <div class="preview-meta">
+              <span id="imageInfoText"></span>
+              <button type="button" class="btn btn-sm" id="changeImageBtn">다른 그림 선택</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="piece-section" aria-label="퍼즐 조각 수 선택">
+          <div class="section-row">
+            <span class="section-label">조각 수 프리셋</span>
+            <span class="total-badge" id="totalPiecesBadge">총 24조각</span>
+          </div>
+          <div class="preset-group" role="group" aria-label="기본 조각 수">
+            <button type="button" class="preset-btn" data-preset="12">12조각</button>
+            <button type="button" class="preset-btn active" data-preset="24">24조각</button>
+            <button type="button" class="preset-btn" data-preset="48">48조각</button>
+            <button type="button" class="preset-btn" data-preset="100">100조각</button>
+          </div>
+
+          <div class="custom-grid-row">
+            <label class="grid-field">
+              <span>가로 (열)</span>
+              <input type="number" id="colsInput" min="2" max="20" value="6" />
+            </label>
+            <span class="grid-times" aria-hidden="true">×</span>
+            <label class="grid-field">
+              <span>세로 (행)</span>
+              <input type="number" id="rowsInput" min="2" max="20" value="4" />
+            </label>
+            <p class="grid-note">각 2~20 (최대 400조각)</p>
+          </div>
+        </section>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary btn-lg" id="startBtn" disabled>
+            퍼즐 시작
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div class="modal-backdrop" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
+      <div class="modal-card win-card">
+        <div class="win-emoji" aria-hidden="true">🎉</div>
+        <h2 id="winTitle">퍼즐 완성!</h2>
+        <p class="win-sub">모든 조각이 멋지게 맞물렸습니다.</p>
+        <div class="win-thumb-wrap">
+          <img id="winThumbImg" alt="완성된 퍼즐 그림" />
+        </div>
+        <div class="win-stats">
+          <div class="win-stat">
+            <span>조각 수</span>
+            <strong id="winPiecesText">0조각</strong>
+          </div>
+          <div class="win-stat">
+            <span>걸린 시간</span>
+            <strong id="winTimeText">00:00</strong>
+          </div>
+        </div>
+        <div class="win-actions">
+          <button type="button" class="btn btn-primary" id="replaySameBtn">같은 그림으로 다시</button>
+          <button type="button" class="btn" id="winNewBtn">조각 수 / 새 그림</button>
+          <button type="button" class="btn" id="dismissWinBtn">완성 화면 보기</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
